@@ -1,1789 +1,1142 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#050511">
-<title>SPOKCILLO REALM — Minecraft Shader Sanctuary</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root {
-  /* Tema 1: Aurora Astral (Imagen 1 - Cian, Magenta y Nubes Violetas) */
-  --bg-base: #04040c;
-  --sky-top: #050716;
-  --sky-mid: #101336;
-  --sky-bot: #1f143d;
-  --water-fade: #070919;
-
-  --accent-1: #00f5d4;
-  --accent-2: #ff2a85;
-  --accent-3: #a855f7;
-  --accent-warm: #ffb703;
-  --status-ok: #00ffaa;
-  --status-warn: #ffbe0b;
-  --status-err: #ff2a5f;
-
-  --aurora-1: rgba(0, 245, 212, 0.48);
-  --aurora-2: rgba(255, 42, 133, 0.45);
-  --aurora-3: rgba(168, 85, 247, 0.38);
-
-  --glass-surface: rgba(12, 14, 32, 0.42);
-  --glass-surface-strong: rgba(16, 19, 42, 0.62);
-  --glass-inner: rgba(6, 8, 20, 0.55);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-border-highlight: rgba(0, 245, 212, 0.48);
-
-  --text-primary: #ffffff;
-  --text-secondary: #cbd5e1;
-  --text-muted: #8b9bb4;
-
-  --font-display: 'Outfit', sans-serif;
-  --font-sans: 'Plus Jakarta Sans', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-
-  --blur-heavy: blur(42px) saturate(210%);
-  --blur-medium: blur(26px) saturate(180%);
-}
-
-/* Tema 2: Santuario Sakura (Imagen 3 - Cerezos, Faroles Cálidos y Montañas) */
-body[data-shader="sakura"] {
-  --bg-base: #0b0711;
-  --sky-top: #141c38;
-  --sky-mid: #3b2d54;
-  --sky-bot: #6e3b56;
-  --water-fade: #0e1726;
-
-  --accent-1: #ff75b5;
-  --accent-2: #ffb703;
-  --accent-3: #38bdf8;
-
-  --aurora-1: rgba(255, 117, 181, 0.48);
-  --aurora-2: rgba(255, 183, 3, 0.42);
-  --aurora-3: rgba(56, 189, 248, 0.36);
-
-  --glass-surface: rgba(24, 16, 32, 0.44);
-  --glass-surface-strong: rgba(34, 22, 44, 0.64);
-  --glass-inner: rgba(14, 10, 22, 0.55);
-  --glass-border-highlight: rgba(255, 117, 181, 0.52);
-}
-
-/* Tema 3: Laguna Esmeralda (Imagen 2 - Agua Turquesa y Selva Radiante) */
-body[data-shader="lagoon"] {
-  --bg-base: #021014;
-  --sky-top: #07223b;
-  --sky-mid: #0c4a6e;
-  --sky-bot: #065f46;
-  --water-fade: #02181c;
-
-  --accent-1: #00f2fe;
-  --accent-2: #10b981;
-  --accent-3: #fde047;
-
-  --aurora-1: rgba(0, 242, 254, 0.5);
-  --aurora-2: rgba(16, 185, 129, 0.46);
-  --aurora-3: rgba(250, 204, 21, 0.32);
-
-  --glass-surface: rgba(6, 26, 34, 0.44);
-  --glass-surface-strong: rgba(8, 36, 46, 0.64);
-  --glass-inner: rgba(4, 18, 24, 0.58);
-  --glass-border-highlight: rgba(0, 242, 254, 0.52);
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  background-color: var(--bg-base);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.6;
-  min-height: 100vh;
-  overflow-x: hidden;
-  position: relative;
-  transition: background-color 1s ease;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* ================= ESCENARIO SHADER VOLUMÉTRICO CON SÚPER BLUR ================= */
-.shader-stage {
-  position: fixed;
-  inset: 0;
-  z-index: -4;
-  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-bot) 78%, var(--water-fade) 100%);
-  transition: background 1.4s ease;
-  overflow: hidden;
-}
-
-/* Cortinas de Aurora / Nubes Volumétricas Desenfocadas */
-.aurora-ribbon {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(75px);
-  mix-blend-mode: screen;
-  pointer-events: none;
-  transition: background 1.2s ease;
-}
-
-.aurora-1 {
-  width: 75vw;
-  height: 55vh;
-  top: -12%;
-  left: -10%;
-  background: radial-gradient(ellipse at center, var(--aurora-1), transparent 70%);
-  animation: auroraWave1 14s ease-in-out infinite alternate;
-}
-
-.aurora-2 {
-  width: 80vw;
-  height: 50vh;
-  top: 4%;
-  right: -15%;
-  background: radial-gradient(ellipse at center, var(--aurora-2), transparent 70%);
-  animation: auroraWave2 18s ease-in-out infinite alternate;
-}
-
-.aurora-3 {
-  width: 70vw;
-  height: 48vh;
-  bottom: 8%;
-  left: 15%;
-  background: radial-gradient(ellipse at center, var(--aurora-3), transparent 72%);
-  animation: auroraWave3 16s ease-in-out infinite alternate;
-}
-
-/* Reflejo de Agua Cristalino Inferior */
-.water-reflection {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 32vh;
-  background: linear-gradient(180deg, transparent 0%, rgba(0, 245, 212, 0.06) 45%, rgba(4, 4, 12, 0.88) 100%);
-  backdrop-filter: blur(18px);
-  pointer-events: none;
-}
-
-@keyframes auroraWave1 {
-  0% { transform: translate(0, 0) rotate(-6deg) scale(1); }
-  100% { transform: translate(8%, 6%) rotate(6deg) scale(1.15); }
-}
-@keyframes auroraWave2 {
-  0% { transform: translate(0, 0) rotate(8deg) scale(1.05); }
-  100% { transform: translate(-10%, 8%) rotate(-5deg) scale(1.2); }
-}
-@keyframes auroraWave3 {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(5%, -7%) scale(1.18); }
-}
-
-#shaderCanvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -3;
-  pointer-events: none;
-}
-
-/* Luz interactiva que sigue el cursor */
-.cursor-glow {
-  position: fixed;
-  width: 560px;
-  height: 560px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--aurora-1) 0%, rgba(255, 42, 133, 0.12) 45%, transparent 70%);
-  filter: blur(85px);
-  pointer-events: none;
-  z-index: -2;
-  transform: translate(-50%, -50%);
-  transition: width 0.4s ease, height 0.4s ease;
-}
-
-/* Malla sutil de grano cinematográfico */
-.ambient-vignette {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(circle at 50% 35%, transparent 45%, rgba(3, 4, 10, 0.65) 100%);
-  pointer-events: none;
-}
-
-/* ================= LAYOUT Y ANIMACIONES FLUIDAS ================= */
-.container {
-  max-width: 1220px;
-  margin: 0 auto;
-  padding: 28px 24px 90px;
-  position: relative;
-  z-index: 2;
-}
-
-.reveal {
-  opacity: 0;
-  transform: translateY(26px) scale(0.985);
-  animation: revealSpring 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-.d-1 { animation-delay: 0.08s; }
-.d-2 { animation-delay: 0.18s; }
-.d-3 { animation-delay: 0.28s; }
-.d-4 { animation-delay: 0.38s; }
-
-@keyframes revealSpring {
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* ================= COMPONENTE BASE: CRISTAL ESMERILADO PRO ================= */
-.glass-card {
-  background: var(--glass-surface);
-  backdrop-filter: var(--blur-heavy);
-  -webkit-backdrop-filter: var(--blur-heavy);
-  border: 1px solid var(--glass-border);
-  border-radius: 28px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.48),
-    inset 0 1px 1px rgba(255, 255, 255, 0.25),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.05);
-  transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-  position: relative;
-  overflow: hidden;
-}
-
-.glass-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    480px circle at var(--mouse-x, 50%) var(--mouse-y, -20%),
-    rgba(255, 255, 255, 0.12),
-    transparent 45%
-  );
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-
-.glass-card:hover::after {
-  opacity: 1;
-}
-
-.glass-card:hover {
-  border-color: var(--glass-border-highlight);
-  box-shadow:
-    0 30px 75px rgba(0, 0, 0, 0.58),
-    0 0 40px var(--aurora-1),
-    inset 0 1px 2px rgba(255, 255, 255, 0.35);
-  transform: translateY(-4px);
-}
-
-.glass-card.online-glow {
-  border-color: rgba(0, 255, 170, 0.65);
-  box-shadow:
-    0 30px 80px rgba(0, 255, 170, 0.22),
-    0 0 55px rgba(0, 245, 212, 0.28),
-    inset 0 0 35px rgba(0, 255, 170, 0.08);
-}
-
-/* ================= BARRA DE NAVEGACIÓN FLOTANTE ================= */
-.navbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 16px 26px;
-  margin-bottom: 26px;
-  border-radius: 999px;
-  flex-wrap: wrap;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
-.brand-emblem {
-  width: 50px;
-  height: 50px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--accent-1), var(--accent-2), var(--accent-3));
-  background-size: 200% 200%;
-  animation: gradientFlow 5s ease infinite;
-  display: grid;
-  place-items: center;
-  font-size: 24px;
-  box-shadow: 0 0 30px var(--aurora-1), inset 0 1px 2px rgba(255, 255, 255, 0.7);
-}
-
-@keyframes gradientFlow {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-
-.brand-title h1 {
-  font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  background: linear-gradient(90deg, #ffffff 10%, var(--accent-1) 55%, var(--accent-2) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.brand-title p {
-  font-size: 12px;
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.nav-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-/* Selector de Shaders */
-.shader-switcher {
-  display: inline-flex;
-  background: var(--glass-inner);
-  padding: 5px;
-  border-radius: 999px;
-  border: 1px solid var(--glass-border);
-  gap: 4px;
-}
-
-.shader-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  padding: 6px 13px;
-  border-radius: 999px;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.shader-btn.active {
-  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-  color: #050510;
-  box-shadow: 0 0 20px var(--aurora-1);
-}
-
-.pill-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 15px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--glass-inner);
-  border: 1px solid var(--glass-border);
-  color: var(--text-secondary);
-}
-
-.dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--text-muted);
-}
-.dot.online {
-  background: var(--status-ok);
-  box-shadow: 0 0 14px var(--status-ok);
-}
-.dot.busy {
-  background: var(--status-warn);
-  box-shadow: 0 0 14px var(--status-warn);
-  animation: pulseDot 1s infinite ease-in-out;
-}
-.dot.error {
-  background: var(--status-err);
-  box-shadow: 0 0 14px var(--status-err);
-}
-
-@keyframes pulseDot {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(0.7); opacity: 0.4; }
-}
-
-/* ================= PIPELINE DE 4 ESTADOS DEL SERVIDOR ================= */
-.pipeline-bar {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  margin-bottom: 26px;
-}
-
-.step-glass {
-  padding: 16px 20px;
-  border-radius: 22px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.step-glass.active {
-  border-color: var(--status-warn);
-  box-shadow: 0 0 32px rgba(255, 190, 11, 0.25);
-}
-
-.step-glass.done {
-  border-color: var(--status-ok);
-  background: linear-gradient(135deg, rgba(0, 255, 170, 0.16), var(--glass-surface));
-  box-shadow: 0 0 35px rgba(0, 255, 170, 0.2);
-}
-
-.step-badge {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: var(--glass-inner);
-  border: 1px solid var(--glass-border);
-  display: grid;
-  place-items: center;
-  font-family: var(--font-mono);
-  font-weight: 800;
-  font-size: 14px;
-  color: var(--text-secondary);
-  transition: all 0.35s ease;
-}
-
-.step-glass.active .step-badge {
-  background: var(--status-warn);
-  color: #1a1000;
-  box-shadow: 0 0 18px var(--status-warn);
-}
-
-.step-glass.done .step-badge {
-  background: var(--status-ok);
-  color: #021a10;
-  box-shadow: 0 0 18px var(--status-ok);
-}
-
-.step-info span {
-  display: block;
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--text-muted);
-  font-weight: 700;
-}
-
-.step-info strong {
-  font-family: var(--font-display);
-  font-size: 14px;
-  color: #ffffff;
-  font-weight: 700;
-}
-
-/* ================= HERO CENTRAL: PORTAL DEL SERVIDOR + DESCARGA MEDIAFIRE ================= */
-.hero-grid {
-  display: grid;
-  grid-template-columns: 1.3fr 0.9fr;
-  gap: 24px;
-  margin-bottom: 26px;
-}
-
-.hero-card {
-  padding: 36px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--accent-1);
-  margin-bottom: 6px;
-}
-
-.card-heading {
-  font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 900;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-}
-
-.server-status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 18px;
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  background: var(--glass-inner);
-  border: 1px solid var(--glass-border);
-}
-
-.server-status-badge.on {
-  background: rgba(0, 255, 170, 0.16);
-  color: var(--status-ok);
-  border-color: rgba(0, 255, 170, 0.55);
-  box-shadow: 0 0 28px rgba(0, 255, 170, 0.3);
-}
-
-.server-status-badge.starting,
-.server-status-badge.stopping {
-  background: rgba(255, 190, 11, 0.18);
-  color: var(--status-warn);
-  border-color: rgba(255, 190, 11, 0.55);
-}
-
-/* Cristalería de la Dirección IP */
-.ip-showcase {
-  margin: 24px 0;
-  padding: 24px 26px;
-  border-radius: 22px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(6, 8, 22, 0.65) 100%);
-  border: 1px solid var(--glass-border-highlight);
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25), 0 15px 35px rgba(0, 0, 0, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.ip-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--accent-1);
-  display: block;
-  margin-bottom: 4px;
-}
-
-.ip-value {
-  font-family: var(--font-mono);
-  font-size: 30px;
-  font-weight: 800;
-  color: #ffffff;
-  text-shadow: 0 0 28px var(--aurora-1);
-  letter-spacing: 0.02em;
-}
-
-.ip-hint {
-  font-size: 12.5px;
-  color: var(--text-secondary);
-  margin-top: 4px;
-}
-
-/* Botones de Alto Impacto */
-.btn {
-  appearance: none;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-surface-strong);
-  color: var(--text-primary);
-  padding: 13px 22px;
-  border-radius: 16px;
-  font-family: var(--font-sans);
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  text-decoration: none;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  backdrop-filter: blur(16px);
-}
-
-.btn:hover:not(:disabled) {
-  transform: translateY(-3px) scale(1.015);
-  border-color: var(--accent-1);
-  box-shadow: 0 12px 30px var(--aurora-1);
-}
-
-.btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.99);
-}
-
-.btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.btn-power-on {
-  background: linear-gradient(135deg, var(--status-ok) 0%, var(--accent-1) 55%, var(--accent-2) 100%);
-  background-size: 200% 200%;
-  animation: gradientFlow 6s ease infinite;
-  color: #030712;
-  border: none;
-  flex: 1.5;
-  font-size: 15px;
-  font-weight: 800;
-  box-shadow: 0 10px 35px rgba(0, 245, 212, 0.4);
-}
-
-.btn-power-on:hover:not(:disabled) {
-  box-shadow: 0 15px 45px rgba(0, 245, 212, 0.7), 0 0 25px var(--aurora-2);
-}
-
-.btn-power-off {
-  background: rgba(255, 42, 95, 0.18);
-  color: #ff85a1;
-  border-color: rgba(255, 42, 95, 0.45);
-  flex: 0.8;
-}
-
-.btn-power-off:hover:not(:disabled) {
-  background: rgba(255, 42, 95, 0.32);
-  border-color: var(--status-err);
-  box-shadow: 0 10px 30px rgba(255, 42, 95, 0.4);
-}
-
-.btn-sm {
-  padding: 8px 15px;
-  font-size: 12px;
-  border-radius: 12px;
-}
-
-/* ================= TARJETA DESTACADA: DESCARGA DE MODS.RAR (MEDIAFIRE) ================= */
-.modpack-hub-card {
-  padding: 34px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  background:
-    radial-gradient(circle at 90% 10%, var(--aurora-2), transparent 55%),
-    radial-gradient(circle at 10% 90%, var(--aurora-1), transparent 60%),
-    var(--glass-surface);
-  border-color: rgba(255, 255, 255, 0.22);
-}
-
-.file-showcase {
-  background: var(--glass-inner);
-  border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  padding: 18px 20px;
-  margin: 18px 0;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.rar-icon {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
-  display: grid;
-  place-items: center;
-  font-size: 26px;
-  box-shadow: 0 0 25px var(--aurora-2);
-  flex-shrink: 0;
-}
-
-.file-meta strong {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 18px;
-  color: #ffffff;
-}
-
-.file-meta span {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--accent-1);
-}
-
-.install-steps {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 20px;
-  font-size: 12.5px;
-  color: var(--text-secondary);
-}
-
-.install-step {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  padding: 8px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.install-step code {
-  font-family: var(--font-mono);
-  color: var(--accent-1);
-  background: rgba(0, 0, 0, 0.35);
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-size: 11.5px;
-}
-
-.btn-mediafire {
-  background: linear-gradient(135deg, #0072ff 0%, #00c6ff 50%, var(--accent-1) 100%);
-  color: #ffffff;
-  border: none;
-  font-size: 14.5px;
-  font-weight: 800;
-  width: 100%;
-  box-shadow: 0 12px 35px rgba(0, 198, 255, 0.42);
-}
-
-.btn-mediafire:hover {
-  color: #02101c;
-  box-shadow: 0 16px 45px rgba(0, 245, 212, 0.68);
-}
-
-/* ================= SECCIÓN DE MODS + TELEMETRÍA EN LA MISMA PÁGINA ================= */
-.bottom-layout {
-  display: grid;
-  grid-template-columns: 1.55fr 0.85fr;
-  gap: 24px;
-}
-
-.section-card {
-  padding: 32px;
-}
-
-.mods-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.filter-group {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-
-.chip {
-  background: var(--glass-inner);
-  border: 1px solid var(--glass-border);
-  color: var(--text-secondary);
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.25s ease;
-}
-
-.chip.active,
-.chip:hover {
-  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-  color: #050510;
-  border-color: transparent;
-  box-shadow: 0 0 20px var(--aurora-1);
-}
-
-.search-box {
-  background: var(--glass-inner);
-  border: 1px solid var(--glass-border);
-  color: #ffffff;
-  padding: 9px 16px;
-  border-radius: 999px;
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  outline: none;
-  width: 220px;
-  transition: all 0.25s ease;
-}
-.search-box:focus {
-  border-color: var(--accent-1);
-  box-shadow: 0 0 18px var(--aurora-1);
-}
-
-.mods-bento {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-  gap: 14px;
-}
-
-.mod-item {
-  background: var(--glass-inner);
-  border: 1px solid var(--glass-border);
-  border-radius: 20px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.mod-item:hover {
-  transform: translateY(-5px) scale(1.01);
-  border-color: var(--accent-1);
-  background: rgba(20, 26, 52, 0.68);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45), 0 0 25px var(--aurora-1);
-}
-
-.mod-item-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.mod-emoji {
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--glass-border);
-  display: grid;
-  place-items: center;
-  font-size: 21px;
-}
-
-.mod-tag {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgba(0, 245, 212, 0.12);
-  color: var(--accent-1);
-  border: 1px solid rgba(0, 245, 212, 0.3);
-  font-weight: 700;
-}
-
-.mod-title {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 800;
-  color: #ffffff;
-  margin-top: 6px;
-}
-
-.mod-desc {
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.45;
-}
-
-/* Telemetría y Consola de Eventos */
-.specs-bento {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin: 16px 0 20px;
-}
-
-.spec-tile {
-  background: var(--glass-inner);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  padding: 13px 15px;
-}
-
-.spec-tile span {
-  display: block;
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-  margin-bottom: 3px;
-}
-
-.spec-tile strong {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: #ffffff;
-}
-
-.live-console {
-  background: rgba(3, 5, 14, 0.72);
-  border: 1px solid var(--glass-border);
-  border-radius: 18px;
-  padding: 15px;
-  height: 225px;
-  overflow-y: auto;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.log-line { color: var(--text-secondary); }
-.log-line.ok { color: var(--status-ok); font-weight: 600; }
-.log-line.warn { color: var(--status-warn); }
-.log-line.err { color: var(--status-err); }
-
-/* ================= MODAL DE LLAVE RÚNICA CON SÚPER DESENFOQUE ================= */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(3, 4, 12, 0.75);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  display: none;
-  place-items: center;
-  padding: 20px;
-  z-index: 90;
-}
-.modal-overlay.open {
-  display: grid;
-}
-
-.modal-glass {
-  max-width: 430px;
-  width: 100%;
-  padding: 36px;
-  text-align: center;
-}
-
-.orb-hold {
-  width: 126px;
-  height: 126px;
-  border-radius: 50%;
-  margin: 22px auto;
-  background: radial-gradient(circle, var(--aurora-1), rgba(8, 12, 28, 0.9));
-  border: 3px solid var(--accent-1);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  position: relative;
-  user-select: none;
-  box-shadow: 0 0 45px var(--aurora-1);
-}
-
-.orb-ring {
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 4px solid transparent;
-  border-top-color: var(--accent-2);
-  transition: transform 0.1s linear;
-}
-
-/* Toast Flotante */
-.toast {
-  position: fixed;
-  bottom: 28px;
-  right: 28px;
-  background: var(--glass-surface-strong);
-  backdrop-filter: var(--blur-medium);
-  border: 1px solid var(--accent-1);
-  color: #ffffff;
-  padding: 14px 22px;
-  border-radius: 16px;
-  font-weight: 700;
-  font-size: 13.5px;
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6), 0 0 30px var(--aurora-1);
-  opacity: 0;
-  transform: translateY(15px);
-  pointer-events: none;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  z-index: 100;
-}
-.toast.show {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-@media (max-width: 980px) {
-  .hero-grid, .bottom-layout, .pipeline-bar {
-    grid-template-columns: 1fr;
-  }
-  .navbar {
-    border-radius: 26px;
-  }
-}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a120d">
+  <meta name="description" content="Panel oficial de La Purga Minecraft. Entra al mundo, consulta el estado del servidor y descarga el pack de mods.">
+  <title>MYTHOS // LA PURGA — Minecraft Realm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09110c;
+      --bg-2: #0d1911;
+      --panel: rgba(17, 31, 21, .88);
+      --panel-2: rgba(22, 39, 26, .94);
+      --panel-soft: rgba(19, 35, 23, .62);
+      --line: rgba(183, 222, 157, .14);
+      --line-strong: rgba(183, 222, 157, .28);
+      --green: #9cda75;
+      --green-bright: #b8f28b;
+      --green-deep: #457b3c;
+      --gold: #e5bd72;
+      --text: #f0f5e9;
+      --muted: #a6b49f;
+      --dim: #71816e;
+      --red: #f17d70;
+      --amber: #efc16d;
+      --mono: 'DM Mono', monospace;
+      --pixel: 'Press Start 2P', monospace;
+      --sans: 'Space Grotesk', system-ui, sans-serif;
+      --shadow: 0 26px 70px rgba(0, 0, 0, .34);
+      --ease: cubic-bezier(.2, .8, .2, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 28px; }
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.6 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    ::selection { color: #071008; background: var(--green); }
+
+    /* Ambiente: bosque nocturno y terreno de bloques */
+    .world-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -5;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% -10%, rgba(108, 161, 76, .22), transparent 48%),
+        radial-gradient(ellipse at 88% 38%, rgba(52, 105, 62, .15), transparent 35%),
+        linear-gradient(180deg, #101d13 0%, #0a150e 45%, #080f0b 100%);
+    }
+    .world-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: .12;
+      background-image: linear-gradient(rgba(192, 226, 164, .13) 1px, transparent 1px), linear-gradient(90deg, rgba(192, 226, 164, .13) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: linear-gradient(to bottom, black, transparent 78%);
+    }
+    .world-glow {
+      position: absolute;
+      width: 54vw;
+      height: 54vw;
+      max-width: 780px;
+      max-height: 780px;
+      border-radius: 50%;
+      left: 50%; top: -34vw;
+      transform: translateX(-50%);
+      background: rgba(133, 190, 91, .12);
+      filter: blur(90px);
+      animation: glow-breathe 12s ease-in-out infinite alternate;
+    }
+    .horizon {
+      position: absolute;
+      left: -5%; right: -5%; bottom: 0;
+      height: 37vh;
+      opacity: .42;
+      background: linear-gradient(180deg, transparent, rgba(7, 15, 9, .88));
+    }
+    .horizon::before, .horizon::after {
+      content: "";
+      position: absolute;
+      bottom: 10%; width: 65%; height: 78%;
+      background: #14291a;
+      clip-path: polygon(0 100%,0 45%,8% 45%,8% 30%,15% 30%,15% 52%,23% 52%,23% 20%,31% 20%,31% 42%,39% 42%,39% 8%,48% 8%,48% 45%,58% 45%,58% 25%,66% 25%,66% 55%,75% 55%,75% 34%,84% 34%,84% 50%,100% 50%,100% 100%);
+    }
+    .horizon::before { left: -5%; transform: scale(.82); transform-origin: bottom left; opacity: .72; }
+    .horizon::after { right: -8%; transform: scale(.72) rotateY(180deg); transform-origin: bottom right; opacity: .46; }
+    .vignette {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 25%, rgba(2, 7, 4, .5) 100%);
+    }
+    #voxelCanvas {
+      position: fixed; inset: 0; z-index: -2;
+      width: 100%; height: 100%; pointer-events: none;
+      opacity: .75;
+    }
+    .pointer-light {
+      position: fixed; width: 420px; height: 420px; border-radius: 50%;
+      left: 50%; top: 50%; transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(153, 213, 105, .11), transparent 68%);
+      filter: blur(22px); z-index: -1; pointer-events: none;
+      will-change: left, top;
+    }
+
+    .container { width: min(1180px, calc(100% - 44px)); margin: 0 auto; position: relative; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      min-height: 84px; margin: 22px 0 52px; padding: 13px 18px 13px 15px;
+      border: 1px solid var(--line); border-radius: 19px;
+      background: rgba(12, 23, 15, .72); backdrop-filter: blur(22px);
+      box-shadow: 0 12px 42px rgba(0, 0, 0, .18);
+      animation: drop-in .8s var(--ease) both;
+    }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .brand-cube {
+      position: relative; flex: 0 0 48px; width: 48px; height: 48px;
+      display: grid; place-items: center; border-radius: 13px;
+      color: #10200f; font-size: 24px;
+      background: linear-gradient(145deg, #b5e887, #5b9b4d 70%, #366a36);
+      border: 1px solid rgba(212, 255, 177, .42);
+      box-shadow: 0 8px 28px rgba(110, 174, 78, .2), inset 0 2px 0 rgba(255,255,255,.42);
+      transform: rotate(-4deg);
+    }
+    .brand-cube::after { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(12, 32, 12, .18); border-radius: 8px; }
+    .brand-name { font-weight: 700; letter-spacing: .075em; font-size: 14px; line-height: 1.25; }
+    .brand-sub { display: block; margin-top: 5px; color: var(--muted); font: 9px var(--mono); letter-spacing: .075em; text-transform: uppercase; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .system-pill, .region-pill {
+      display: inline-flex; align-items: center; gap: 9px; padding: 9px 13px;
+      border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(5, 13, 8, .48); color: var(--muted);
+      font: 10px var(--mono); letter-spacing: .035em;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); box-shadow: 0 0 0 4px rgba(113,129,110,.12); flex: 0 0 auto; }
+    .status-dot.online { background: var(--green); box-shadow: 0 0 0 4px rgba(156,218,117,.12), 0 0 16px rgba(156,218,117,.55); }
+    .status-dot.busy { background: var(--amber); box-shadow: 0 0 0 4px rgba(239,193,109,.12); animation: pulse 1.2s infinite; }
+    .status-dot.error { background: var(--red); box-shadow: 0 0 0 4px rgba(241,125,112,.12); }
+    .sync-button {
+      width: 39px; height: 39px; display: grid; place-items: center;
+      border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.035);
+      color: var(--green); cursor: pointer; transition: .25s var(--ease);
+    }
+    .sync-button:hover { transform: rotate(35deg); background: rgba(156,218,117,.1); border-color: var(--line-strong); }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px;
+      color: var(--green); font: 9px var(--pixel); letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 18px; height: 2px; background: var(--gold); box-shadow: 0 0 12px rgba(229,189,114,.5); }
+    .hero {
+      display: grid; grid-template-columns: 1.04fr .96fr; align-items: center;
+      gap: 44px; min-height: 430px; margin-bottom: 42px;
+    }
+    .hero-copy { padding: 8px 0 18px; animation: rise-in .9s .08s var(--ease) both; }
+    .hero-title {
+      margin: 24px 0 16px; font-size: clamp(42px, 6.3vw, 76px);
+      line-height: .98; letter-spacing: -.065em; font-weight: 700;
+    }
+    .hero-title .title-green {
+      display: block; color: var(--green-bright);
+      text-shadow: 0 0 35px rgba(156,218,117,.16);
+    }
+    .hero-title .title-outline { display: block; color: #f2f4e9; }
+    .hero-description { max-width: 510px; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
+    .meta-tag {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px;
+      color: #c7d4bf; border: 1px solid var(--line); border-radius: 8px;
+      background: rgba(255,255,255,.025); font: 10px var(--mono);
+    }
+    .hero-scene {
+      min-height: 390px; position: relative; overflow: hidden; border-radius: 25px;
+      border: 1px solid rgba(183,222,157,.2);
+      background: linear-gradient(180deg, #233b2c 0%, #304c35 38%, #1b3625 70%, #14261a 100%);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.12);
+      isolation: isolate; animation: rise-in .95s .18s var(--ease) both;
+    }
+    .hero-scene::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+      background: radial-gradient(circle at 73% 25%, rgba(220,206,133,.22), transparent 18%), linear-gradient(125deg, rgba(9,17,10,.05), rgba(5,11,7,.45));
+    }
+    .scene-stars { position: absolute; inset: 0; opacity: .7;
+      background-image: radial-gradient(#e5eac5 1px, transparent 1.6px), radial-gradient(rgba(208,230,169,.6) 1px, transparent 1.5px);
+      background-size: 79px 67px, 113px 101px; background-position: 12px 17px, 40px 43px;
+      animation: star-drift 35s linear infinite;
+    }
+    .scene-moon {
+      position: absolute; width: 66px; height: 66px; right: 17%; top: 12%; border-radius: 9px;
+      background: #e0d9a7; box-shadow: 0 0 45px rgba(232,220,154,.28), inset -10px -7px 0 rgba(120,126,75,.1);
+      animation: moon-float 8s ease-in-out infinite;
+    }
+    .scene-moon::after { content: ""; position: absolute; width: 17px; height: 13px; left: 11px; top: 17px; background: rgba(137,143,92,.16); box-shadow: 25px 22px 0 rgba(137,143,92,.12), 31px -7px 0 rgba(137,143,92,.1); }
+    .scene-mountain { position: absolute; bottom: 23%; background: #1b3827; opacity: .85; }
+    .scene-mountain.one { left: -5%; width: 75%; height: 50%; clip-path: polygon(0 100%,0 74%,17% 74%,17% 57%,29% 57%,29% 34%,42% 34%,42% 49%,57% 49%,57% 17%,71% 17%,71% 45%,84% 45%,84% 62%,100% 62%,100% 100%); }
+    .scene-mountain.two { right: -8%; width: 70%; height: 43%; background: #24462d; clip-path: polygon(0 100%,0 55%,15% 55%,15% 36%,27% 36%,27% 18%,39% 18%,39% 43%,55% 43%,55% 27%,68% 27%,68% 56%,84% 56%,84% 42%,100% 42%,100% 100%); }
+    .scene-tree { position: absolute; bottom: 26%; width: 19px; height: 66px; background: #543e2b; z-index: 2; }
+    .scene-tree::before { content: ""; position: absolute; width: 62px; height: 55px; left: -22px; top: -35px; background: #315a36; box-shadow: 0 -13px 0 #3b6c3e, 12px 10px 0 #416f3f; clip-path: polygon(25% 0,75% 0,75% 24%,100% 24%,100% 75%,75% 75%,75% 100%,25% 100%,25% 75%,0 75%,0 24%,25% 24%); }
+    .scene-tree.t1 { left: 17%; transform: scale(.75); }
+    .scene-tree.t2 { right: 15%; transform: scale(1.12); }
+    .scene-ground { position: absolute; bottom: -1px; left: -3%; right: -3%; height: 29%; z-index: 3; background: linear-gradient(180deg, #527d3f 0 12px, #76583c 12px 58%, #4e3d2d 58%); box-shadow: 0 -9px 24px rgba(0,0,0,.14); }
+    .scene-ground::before { content: ""; position: absolute; inset: 12px 0 0; opacity: .25; background-image: linear-gradient(90deg, transparent 0 31px, rgba(17,24,14,.45) 32px), linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size: 32px 32px; }
+    .scene-block i { display: block; }
+    .scene-block { position: absolute; z-index: 4; width: 76px; height: 76px; right: 25%; bottom: 24%; transform: rotate(-8deg); animation: block-hover 6s ease-in-out infinite; }
+    .scene-block .block-top { position: absolute; left: 0; top: 0; width: 76px; height: 22px; background: #b1dc79; clip-path: polygon(50% 0,100% 40%,50% 100%,0 40%); }
+    .scene-block .block-side { position: absolute; top: 16px; left: 0; width: 76px; height: 60px; background: linear-gradient(90deg, #5c9a4c 0 50%, #477e40 50%); clip-path: polygon(0 0,50% 18%,50% 100%,0 79%); }
+    .scene-block .block-front { position: absolute; top: 16px; left: 38px; width: 38px; height: 60px; background: repeating-linear-gradient(0deg, #805b38 0 12px, #704e32 12px 14px); clip-path: polygon(0 0,100% -18%,100% 80%,0 100%); }
+    .scene-orb { position: absolute; z-index: 5; width: 9px; height: 9px; left: 35%; top: 40%; background: #d9f79d; box-shadow: 0 0 18px 5px rgba(183,242,139,.5); transform: rotate(45deg); animation: orb-drift 7s ease-in-out infinite; }
+    .scene-orb.o2 { width: 5px; height: 5px; left: 68%; top: 57%; animation-delay: -2s; }
+    .scene-orb.o3 { width: 6px; height: 6px; left: 23%; top: 24%; animation-delay: -4s; }
+    .scene-caption {
+      position: absolute; left: 20px; right: 20px; bottom: 17px; z-index: 6;
+      display: flex; justify-content: space-between; align-items: end; gap: 12px;
+      color: rgba(241,247,226,.83); font: 9px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+      text-shadow: 0 2px 9px rgba(0,0,0,.55);
+    }
+    .scene-caption strong { display: block; color: #fff; font: 700 15px var(--sans); letter-spacing: .01em; text-transform: none; }
+    .scene-coords { color: #d0dfb8; }
+
+    .section { margin: 0 0 26px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 15px; }
+    .section-heading h2 { margin-top: 10px; font-size: clamp(22px, 3vw, 29px); line-height: 1.15; letter-spacing: -.04em; }
+    .section-heading p { color: var(--muted); font-size: 12px; max-width: 440px; }
+    .panel {
+      position: relative; overflow: hidden; border: 1px solid var(--line);
+      border-radius: 21px; background: var(--panel); backdrop-filter: blur(18px);
+      box-shadow: var(--shadow); transform-style: preserve-3d;
+      transition: border-color .3s ease, box-shadow .35s ease, transform .35s var(--ease), background .3s ease;
+    }
+    .panel::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(182,229,143,.095), transparent 65%);
+      transition: opacity .35s ease;
+    }
+    .panel:hover { border-color: var(--line-strong); box-shadow: 0 28px 75px rgba(0,0,0,.4), 0 0 28px rgba(116,170,82,.07); }
+    .panel:hover::before { opacity: 1; }
+    .panel-content { position: relative; z-index: 1; }
+
+    .status-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 26px;
+    }
+    .status-step {
+      min-width: 0; display: flex; align-items: center; gap: 12px; padding: 15px 16px;
+      background: rgba(14,26,17,.78); border: 1px solid var(--line); border-radius: 15px;
+      transition: .3s var(--ease);
+    }
+    .status-step.active { border-color: rgba(239,193,109,.38); background: rgba(49,39,20,.52); }
+    .status-step.done { border-color: rgba(156,218,117,.3); background: rgba(33,57,30,.62); }
+    .step-number {
+      width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto;
+      border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: rgba(0,0,0,.16); font: 10px var(--mono);
+    }
+    .status-step.done .step-number { color: #10200e; background: var(--green); border-color: transparent; }
+    .status-step.active .step-number { color: #201707; background: var(--amber); border-color: transparent; }
+    .step-copy { min-width: 0; }
+    .step-copy small { display: block; color: var(--dim); font: 8px var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+    .step-copy strong { display: block; overflow: hidden; color: #e4ecdd; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+
+    .dashboard-grid { display: grid; grid-template-columns: .95fr 1.05fr; gap: 18px; margin-bottom: 26px; }
+    .control-panel, .connection-panel { padding: 25px; }
+    .panel-topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+    .panel-title { font-size: 21px; font-weight: 700; letter-spacing: -.035em; line-height: 1.2; }
+    .panel-subtitle { margin-top: 6px; max-width: 430px; color: var(--muted); font-size: 12px; }
+    .server-badge {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(0,0,0,.18); color: var(--muted); font: 9px var(--mono); white-space: nowrap;
+    }
+    .server-badge.on { color: var(--green-bright); border-color: rgba(156,218,117,.34); background: rgba(74,119,53,.17); }
+    .server-badge.starting, .server-badge.stopping { color: var(--amber); border-color: rgba(239,193,109,.32); }
+    .server-badge.unknown { color: var(--red); }
+    .control-note {
+      display: flex; align-items: flex-start; gap: 10px; margin: 17px 0 19px;
+      color: var(--muted); font-size: 11px; line-height: 1.55;
+    }
+    .control-note .note-icon { color: var(--gold); font-size: 15px; }
+    .button-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      padding: 11px 17px; border-radius: 12px; border: 1px solid var(--line-strong);
+      background: rgba(255,255,255,.035); color: var(--text); font-size: 12px; font-weight: 700;
+      cursor: pointer; position: relative; overflow: hidden; isolation: isolate;
+      transition: transform .22s var(--ease), box-shadow .25s ease, border-color .25s ease, background .25s ease, opacity .2s ease;
+    }
+    .btn::after { content: ""; position: absolute; z-index: -1; inset: 0; opacity: 0; background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.19), transparent 75%); transform: translateX(-120%); }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(184,242,139,.5); box-shadow: 0 9px 24px rgba(0,0,0,.22); }
+    .btn:hover:not(:disabled)::after { opacity: 1; animation: button-shine .75s ease; }
+    .btn:active:not(:disabled) { transform: translateY(0) scale(.985); }
+    .btn:disabled { opacity: .38; cursor: not-allowed; filter: saturate(.5); }
+    .btn-primary {
+      flex: 1.2; color: #10200f; border-color: transparent;
+      background: linear-gradient(135deg, #b8ee8d, #80c969 70%, #68af57);
+      box-shadow: 0 9px 26px rgba(110,174,78,.18), inset 0 1px 0 rgba(255,255,255,.45);
+    }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 12px 32px rgba(110,174,78,.3); border-color: transparent; }
+    .btn-danger { color: #f2aaa0; border-color: rgba(241,125,112,.25); background: rgba(116,41,35,.18); flex: .7; }
+    .btn-danger:hover:not(:disabled) { border-color: rgba(241,125,112,.5); background: rgba(116,41,35,.32); }
+    .btn-soft { color: #dce8d4; }
+    .btn-icon { width: 18px; height: 18px; display: inline-grid; place-items: center; font-size: 16px; }
+
+    .connection-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .address-card {
+      min-width: 0; min-height: 160px; padding: 17px; border-radius: 15px;
+      border: 1px solid var(--line); background: rgba(4,12,7,.38);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 13px;
+      transition: .3s var(--ease);
+    }
+    .address-card.permanent { border-color: rgba(156,218,117,.32); background: linear-gradient(145deg, rgba(64,103,48,.24), rgba(5,13,8,.42)); }
+    .address-card:hover { transform: translateY(-3px); border-color: var(--line-strong); }
+    .address-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font: 9px var(--mono); text-transform: uppercase; letter-spacing: .055em; }
+    .fixed-tag { color: var(--green-bright); border: 1px solid rgba(156,218,117,.25); background: rgba(156,218,117,.08); padding: 4px 7px; border-radius: 6px; font-size: 8px; }
+    .address-value {
+      display: block; min-width: 0; overflow-wrap: anywhere; color: #f2f6eb;
+      font: 700 clamp(15px, 2vw, 20px) var(--mono); letter-spacing: -.04em;
+    }
+    .address-card.permanent .address-value { color: var(--green-bright); text-shadow: 0 0 25px rgba(156,218,117,.15); }
+    .address-hint { min-height: 32px; color: var(--dim); font-size: 10px; line-height: 1.45; }
+    .copy-btn {
+      align-self: flex-start; display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+      color: #dce8d4; background: rgba(255,255,255,.035); font: 9px var(--mono); cursor: pointer;
+      transition: .2s ease;
+    }
+    .copy-btn:hover:not(:disabled) { color: var(--green-bright); border-color: rgba(156,218,117,.35); background: rgba(156,218,117,.08); }
+    .copy-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .connection-footnote { margin-top: 13px; color: var(--dim); font-size: 10px; line-height: 1.55; }
+
+    .prep-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 18px; margin-bottom: 26px; }
+    .pack-panel {
+      padding: 24px; background: linear-gradient(145deg, rgba(54,79,40,.48), rgba(15,28,18,.91) 62%);
+      border-color: rgba(156,218,117,.22);
+    }
+    .pack-emblem {
+      width: 58px; height: 58px; display: grid; place-items: center; margin: 19px 0 17px;
+      border-radius: 16px; border: 1px solid rgba(229,189,114,.28);
+      background: linear-gradient(145deg, rgba(229,189,114,.22), rgba(82,111,54,.2));
+      color: var(--gold); font-size: 27px; box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+    }
+    .pack-panel h3 { font-size: 24px; letter-spacing: -.04em; }
+    .pack-panel p { margin: 8px 0 19px; color: var(--muted); font-size: 12px; }
+    .pack-info { display: flex; align-items: center; gap: 8px; margin: 0 0 17px; color: #c6d7bb; font: 9px var(--mono); }
+    .pack-panel .btn { width: 100%; }
+    .steps-panel { padding: 24px; }
+    .install-list { display: grid; gap: 10px; margin-top: 18px; }
+    .install-row { display: flex; align-items: center; gap: 13px; padding: 12px 13px; border: 1px solid rgba(183,222,157,.1); border-radius: 12px; background: rgba(2,9,5,.24); }
+    .install-num { width: 27px; height: 27px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 8px; background: rgba(156,218,117,.12); color: var(--green); font: 10px var(--mono); }
+    .install-row p { color: #bdcbb5; font-size: 11px; }
+    .install-row code { color: var(--green-bright); font: 10px var(--mono); overflow-wrap: anywhere; }
+
+    .mods-panel { padding: 25px; margin-bottom: 26px; }
+    .mods-toolbar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 17px; }
+    .mods-title { font-size: 24px; letter-spacing: -.045em; margin-top: 9px; }
+    .mods-count { color: var(--green); font: 10px var(--mono); }
+    .mods-tools { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .search-input {
+      width: min(230px, 60vw); height: 38px; padding: 0 12px; outline: none;
+      color: var(--text); border: 1px solid var(--line); border-radius: 9px;
+      background: rgba(0,0,0,.23); font: 10px var(--mono); transition: .2s ease;
+    }
+    .search-input:focus { border-color: rgba(156,218,117,.45); box-shadow: 0 0 0 3px rgba(156,218,117,.07); }
+    .filter-row { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 18px; }
+    .filter-chip {
+      padding: 7px 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(255,255,255,.025); font: 9px var(--mono); cursor: pointer; transition: .22s ease;
+    }
+    .filter-chip:hover, .filter-chip.active { color: #132111; background: var(--green); border-color: var(--green); }
+    .mods-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+    .mod-card {
+      min-height: 178px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      border: 1px solid rgba(183,222,157,.11); border-radius: 14px; background: rgba(4,13,7,.34);
+      animation: card-in .45s var(--ease) both; transition: .28s var(--ease);
+    }
+    .mod-card:hover { transform: translateY(-5px); border-color: rgba(156,218,117,.35); background: rgba(36,58,32,.38); box-shadow: 0 14px 32px rgba(0,0,0,.2); }
+    .mod-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .mod-icon { width: 37px; height: 37px; display: grid; place-items: center; border-radius: 11px; background: rgba(156,218,117,.09); border: 1px solid rgba(156,218,117,.12); font-size: 19px; }
+    .mod-category { color: var(--green); text-align: right; font: 7px var(--mono); line-height: 1.4; }
+    .mod-name { color: #edf2e7; font-size: 13px; line-height: 1.25; font-weight: 700; }
+    .mod-desc { margin-top: 6px; color: var(--dim); font-size: 10px; line-height: 1.5; }
+    .empty-state { grid-column: 1/-1; padding: 30px; text-align: center; color: var(--muted); font-size: 12px; border: 1px dashed var(--line); border-radius: 12px; }
+
+    .telemetry-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 18px; margin-bottom: 42px; }
+    .node-panel, .console-panel { padding: 23px; }
+    .spec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 18px; }
+    .spec-tile { min-width: 0; padding: 12px; border: 1px solid rgba(183,222,157,.1); border-radius: 11px; background: rgba(0,0,0,.2); }
+    .spec-tile small { display: block; margin-bottom: 5px; color: var(--dim); font: 8px var(--mono); letter-spacing: .055em; text-transform: uppercase; }
+    .spec-tile strong { display: block; overflow-wrap: anywhere; color: #dce8d5; font: 10px var(--mono); }
+    .console-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 13px; }
+    .console-lights { display: flex; gap: 5px; }
+    .console-lights i { width: 7px; height: 7px; border-radius: 50%; background: #62735e; }
+    .console-lights i:first-child { background: #d67b69; }
+    .console-lights i:nth-child(2) { background: #d2b16a; }
+    .console-lights i:nth-child(3) { background: #82b86d; }
+    .console-box {
+      height: 188px; overflow: auto; display: flex; flex-direction: column; gap: 7px;
+      padding: 14px; border: 1px solid rgba(183,222,157,.1); border-radius: 12px;
+      background: rgba(2,8,4,.72); color: #9aaa91; font: 9px/1.6 var(--mono);
+      scrollbar-color: #476344 transparent; scrollbar-width: thin;
+    }
+    .log-line { overflow-wrap: anywhere; }
+    .log-line.ok { color: #a9db8b; }
+    .log-line.warn { color: #e4c27f; }
+    .log-line.err { color: #ef9489; }
+    .console-foot { margin-top: 10px; color: var(--dim); font: 8px var(--mono); }
+
+    .footer {
+      display: flex; justify-content: space-between; align-items: center; gap: 14px;
+      padding: 19px 0 32px; border-top: 1px solid rgba(183,222,157,.1);
+      color: var(--dim); font: 9px var(--mono);
+    }
+    .footer strong { color: #c7d7bc; font-weight: 500; }
+
+    /* Confirmación de acciones cloud */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
+      background: rgba(2,7,4,.78); backdrop-filter: blur(14px);
+      opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s ease;
+    }
+    .modal-overlay.open { opacity: 1; visibility: visible; }
+    .modal-card {
+      width: min(440px, 100%); padding: 27px; border: 1px solid var(--line-strong);
+      border-radius: 20px; background: #132117; box-shadow: 0 30px 90px rgba(0,0,0,.6);
+      transform: translateY(15px) scale(.98); transition: transform .3s var(--ease);
+    }
+    .modal-overlay.open .modal-card { transform: translateY(0) scale(1); }
+    .modal-mark { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: 17px; border-radius: 14px; background: rgba(156,218,117,.12); color: var(--green); font-size: 23px; }
+    .modal-card h3 { font-size: 23px; letter-spacing: -.04em; }
+    .modal-card p { margin: 8px 0 16px; color: var(--muted); font-size: 12px; }
+    .control-key-label { display: block; margin: 0 0 7px; color: #c5d5bc; font: 9px var(--mono); letter-spacing: .045em; text-transform: uppercase; }
+    .control-key-input { width: 100%; height: 43px; margin-bottom: 18px; padding: 0 12px; outline: none; color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; background: rgba(0,0,0,.28); font: 12px var(--mono); transition: .2s ease; }
+    .control-key-input:focus { border-color: rgba(156,218,117,.55); box-shadow: 0 0 0 3px rgba(156,218,117,.08); }
+    .modal-actions { display: flex; gap: 9px; }
+    .modal-actions .btn { flex: 1; }
+    .toast {
+      position: fixed; z-index: 80; left: 50%; bottom: 24px; transform: translate(-50%, 18px);
+      max-width: calc(100% - 30px); padding: 12px 17px; border: 1px solid rgba(156,218,117,.3);
+      border-radius: 12px; background: rgba(17,31,21,.96); color: #e9f4df;
+      box-shadow: 0 16px 45px rgba(0,0,0,.4); font-size: 11px; opacity: 0; pointer-events: none;
+      transition: .3s var(--ease); backdrop-filter: blur(16px);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .reveal { opacity: 0; transform: translateY(20px); transition: opacity .75s var(--ease), transform .75s var(--ease); }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .spin { animation: spin .8s linear infinite; }
+
+    @keyframes pulse { 50% { opacity: .45; transform: scale(.78); } }
+    @keyframes glow-breathe { to { opacity: .55; transform: translateX(-50%) scale(1.2); } }
+    @keyframes drop-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes rise-in { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes star-drift { to { background-position: 90px 70px, 5px 120px; } }
+    @keyframes moon-float { 50% { transform: translateY(-8px); } }
+    @keyframes block-hover { 50% { transform: translateY(-11px) rotate(-4deg); } }
+    @keyframes orb-drift { 50% { transform: translate(9px,-13px) rotate(135deg); opacity: .65; } }
+    @keyframes button-shine { to { transform: translateX(120%); } }
+    @keyframes card-in { from { opacity: 0; transform: translateY(9px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr 1fr; gap: 24px; }
+      .hero-scene { min-height: 350px; }
+      .status-strip { grid-template-columns: repeat(2, 1fr); }
+      .dashboard-grid, .prep-grid, .telemetry-grid { grid-template-columns: 1fr; }
+      .mods-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    }
+    @media (max-width: 680px) {
+      .container { width: min(100% - 28px, 540px); }
+      .topbar { margin: 12px 0 34px; min-height: 70px; padding: 10px 12px; border-radius: 15px; }
+      .brand-cube { width: 41px; height: 41px; flex-basis: 41px; }
+      .brand-name { font-size: 11px; }
+      .brand-sub { font-size: 7px; }
+      .topbar-right { gap: 6px; }
+      .region-pill { display: none; }
+      .system-pill { padding: 8px 10px; font-size: 8px; }
+      .sync-button { width: 35px; height: 35px; }
+      .hero { grid-template-columns: 1fr; gap: 23px; margin-bottom: 29px; }
+      .hero-copy { padding-bottom: 0; }
+      .hero-title { font-size: clamp(43px, 13vw, 65px); margin: 20px 0 13px; }
+      .hero-description { font-size: 14px; }
+      .hero-scene { min-height: 290px; }
+      .scene-moon { width: 49px; height: 49px; }
+      .status-strip { gap: 7px; margin-bottom: 18px; }
+      .status-step { padding: 11px 9px; gap: 8px; border-radius: 12px; }
+      .step-number { width: 29px; height: 29px; font-size: 9px; }
+      .step-copy small { font-size: 7px; }
+      .step-copy strong { font-size: 10px; }
+      .control-panel, .connection-panel, .pack-panel, .steps-panel, .mods-panel, .node-panel, .console-panel { padding: 18px; }
+      .panel-topline { flex-wrap: wrap; }
+      .connection-grid { grid-template-columns: 1fr; }
+      .address-card { min-height: 145px; }
+      .mods-toolbar { align-items: flex-start; }
+      .mods-tools { width: 100%; }
+      .search-input { width: 100%; flex: 1; }
+      .mods-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+      .mod-card { min-height: 176px; padding: 12px; }
+      .mod-name { font-size: 12px; }
+      .mod-desc { font-size: 9px; }
+      .footer { flex-direction: column; align-items: flex-start; }
+    }
+    @media (max-width: 380px) {
+      .brand-sub { display: none; }
+      .status-strip { grid-template-columns: 1fr 1fr; }
+      .status-step { gap: 6px; }
+      .step-copy strong { font-size: 9px; }
+      .button-row { flex-direction: column; }
+      .btn-primary, .btn-danger { flex: auto; width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      #voxelCanvas, .pointer-light { display: none; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
 </head>
-<body data-shader="aurora">
+<body>
+  <div class="world-bg" aria-hidden="true">
+    <div class="world-glow"></div><div class="horizon"></div><div class="vignette"></div>
+  </div>
+  <canvas id="voxelCanvas" aria-hidden="true"></canvas>
+  <div class="pointer-light" id="pointerLight" aria-hidden="true"></div>
 
-<!-- ESCENARIO SHADER MULTICAPA: AURORAS, AGUA Y PARTÍCULAS -->
-<div class="shader-stage">
-  <div class="aurora-ribbon aurora-1"></div>
-  <div class="aurora-ribbon aurora-2"></div>
-  <div class="aurora-ribbon aurora-3"></div>
-  <div class="water-reflection"></div>
-</div>
-<canvas id="shaderCanvas"></canvas>
-<div class="cursor-glow" id="cursorGlow"></div>
-<div class="ambient-vignette"></div>
-
-<div class="container">
-  <!-- BARRA SUPERIOR DE CRISTAL -->
-  <header class="glass-card navbar reveal">
-    <div class="brand">
-      <div class="brand-emblem">⛏</div>
-      <div class="brand-title">
-        <h1>SPOKCILLO SANCTUARY</h1>
-        <p>Servidor Minecraft Modded · Shaders & Cloud Node</p>
-      </div>
-    </div>
-
-    <div class="nav-controls">
-      <!-- Selector de los 3 Shaders de las imágenes -->
-      <div class="shader-switcher" role="group" aria-label="Selector de atmósfera Shader">
-        <button class="shader-btn active" data-theme="aurora" type="button">🌌 Aurora Astral</button>
-        <button class="shader-btn" data-theme="sakura" type="button">🌸 Sakura Zen</button>
-        <button class="shader-btn" data-theme="lagoon" type="button">🏝️ Laguna Turquesa</button>
-      </div>
-
-      <div class="pill-status">
-        <span class="dot busy" id="awsDot"></span>
-        <span id="awsStatusText">AWS: Sincronizando…</span>
-      </div>
-
-      <button class="btn btn-sm" id="jsGateBtn" type="button">
-        <span id="jsGateLabel">🔒 Llave Rúnica</span>
-      </button>
-      <button class="btn btn-sm" id="syncBtn" type="button" title="Sincronizar estado ahora">↻</button>
-    </div>
-  </header>
-
-  <!-- PIPELINE DE ESTADOS EN TIEMPO REAL -->
-  <section class="pipeline-bar reveal d-1">
-    <div class="glass-card step-glass" id="step1">
-      <div class="step-badge">01</div>
-      <div class="step-info">
-        <span>Instancia Cloud</span>
-        <strong id="step1Text">Nodo Apagado</strong>
-      </div>
-    </div>
-    <div class="glass-card step-glass" id="step2">
-      <div class="step-badge">02</div>
-      <div class="step-info">
-        <span>Red Pública IPv4</span>
-        <strong id="step2Text">En espera</strong>
-      </div>
-    </div>
-    <div class="glass-card step-glass" id="step3">
-      <div class="step-badge">03</div>
-      <div class="step-info">
-        <span>Motor Forge & Mods</span>
-        <strong id="step3Text">En reposo</strong>
-      </div>
-    </div>
-    <div class="glass-card step-glass" id="step4">
-      <div class="step-badge">04</div>
-      <div class="step-info">
-        <span>Santuario Minecraft</span>
-        <strong id="step4Text">Offline</strong>
-      </div>
-    </div>
-  </section>
-
-  <!-- HERO: ENCENDIDO E IP + DESCARGA OFICIAL DE MODS.RAR -->
-  <section class="hero-grid reveal d-2">
-    <!-- Panel Izquierdo: Control de Encendido e IP -->
-    <article class="glass-card hero-card" id="mainServerCard">
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
-          <div>
-            <span class="eyebrow">✨ Portal Multijugador · us-east-2</span>
-            <h2 class="card-heading">Control del Servidor</h2>
-          </div>
-          <div class="server-status-badge" id="mcBadge">
-            <span class="dot" id="mcDot"></span>
-            <span id="mcStatusLabel">Detenido</span>
-          </div>
-        </div>
-
-        <p style="color:var(--text-secondary); font-size:14px;">
-          Enciende el mundo directamente desde aquí cuando vayan a entrar. El servidor cuenta con apagado inteligente tras <strong>20 minutos sin jugadores conectados</strong>.
-        </p>
-
-        <!-- Vitrina de IP Dinámica -->
-        <div class="ip-showcase">
-          <div>
-            <span class="ip-label">🌐 Dirección IP Pública Dinámica</span>
-            <div class="ip-value" id="mcIpDisplay">Servidor Apagado</div>
-            <div class="ip-hint" id="mcIpHint">Pulsa "Encender Servidor" para asignar una IP pública</div>
-          </div>
-          <button class="btn" id="copyIpBtn" type="button">
-            📋 Copiar IP
-          </button>
-        </div>
-      </div>
-
-      <div style="display:flex; gap:12px; flex-wrap:wrap;">
-        <button class="btn btn-power-on" id="startMcBtn" type="button">
-          ⚡ Encender Servidor Minecraft
-        </button>
-        <button class="btn btn-power-off" id="stopMcBtn" type="button">
-          🛑 Apagar
-        </button>
-      </div>
-    </article>
-
-    <!-- Panel Derecho: Descarga Oficial del Pack de Mods (MediaFire) -->
-    <article class="glass-card modpack-hub-card">
-      <div>
-        <span class="eyebrow" style="color:var(--accent-2);">📦 Pack Oficial Requerido</span>
-        <h2 class="card-heading" style="font-size:26px;">Descarga los Mods</h2>
-        <p style="color:var(--text-secondary); font-size:13px; margin-top:4px;">
-          Descarga el archivo comprimido oficial con todos los mods sincronizados para poder entrar al servidor sin errores de compatibilidad.
-        </p>
-
-        <div class="file-showcase">
-          <div class="rar-icon">💎</div>
-          <div class="file-meta">
-            <strong>mods.rar</strong>
-            <span>MediaFire Direct · Pack Completo Forge</span>
-          </div>
-        </div>
-
-        <div class="install-steps">
-          <div class="install-step">
-            <span>1️⃣</span>
-            <span>Descarga y descomprime el archivo <code>mods.rar</code></span>
-          </div>
-          <div class="install-step">
-            <span>2️⃣</span>
-            <span>Pega los archivos <code>.jar</code> en <code>%appdata%\.minecraft\mods</code></span>
-          </div>
-          <div class="install-step">
-            <span>3️⃣</span>
-            <span>Abre el juego con <strong>Forge</strong> y pega la IP del servidor</span>
-          </div>
-        </div>
-      </div>
-
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a href="https://www.mediafire.com/file/5xly6wpkoruyvti/mods.rar/file" target="_blank" rel="noopener noreferrer" class="btn btn-mediafire" style="flex:1;">
-          ⬇️ Descargar mods.rar (MediaFire)
-        </a>
-        <button class="btn" id="copyModLinkBtn" type="button" title="Copiar enlace de MediaFire para tus amigos">
-          🔗 Copiar Link
-        </button>
-      </div>
-    </article>
-  </section>
-
-  <!-- SECCIÓN INFERIOR: CATÁLOGO DE MODS Y TELEMETRÍA EN LA MISMA PÁGINA -->
-  <section class="bottom-layout reveal d-3">
-    <!-- Catálogo Visual de Mods Activos -->
-    <article class="glass-card section-card">
-      <div class="mods-header">
+  <main class="container">
+    <header class="topbar">
+      <a class="brand" href="#inicio" aria-label="MYTHOS La Purga, inicio">
+        <div class="brand-cube" aria-hidden="true">⛏</div>
         <div>
-          <span class="eyebrow">🧩 Ecosistema del Mundo</span>
-          <h3 class="card-heading" style="font-size:24px;">Mods & Shaders Incluidos (<span id="modCount">0</span>)</h3>
+          <div class="brand-name">MYTHOS <span style="color:var(--green)">//</span> LA PURGA</div>
+          <span class="brand-sub">Minecraft · Survival modded realm</span>
         </div>
-        <input type="text" id="modSearch" class="search-box" placeholder="🔍 Filtrar mod o shader...">
+      </a>
+      <div class="topbar-right">
+        <div class="region-pill">◈ AWS · us-east-2</div>
+        <div class="system-pill" title="Conexión con el servicio de control AWS">
+          <span class="status-dot busy" id="awsDot"></span>
+          <span id="awsStatusText">CONECTANDO AWS</span>
+        </div>
+        <button class="sync-button" id="syncBtn" type="button" aria-label="Actualizar estado" title="Actualizar estado">↻</button>
       </div>
+    </header>
 
-      <div class="filter-group" style="margin-bottom:18px;">
-        <button class="chip active" data-cat="all" type="button">Todos</button>
-        <button class="chip" data-cat="Biomas & Cuevas" type="button">Biomas & Cuevas</button>
-        <button class="chip" data-cat="Forja & Equipo" type="button">Forja & Equipo</button>
-        <button class="chip" data-cat="Shaders & FPS" type="button">Shaders & FPS</button>
-        <button class="chip" data-cat="Utilidad & Mundo" type="button">Utilidad & Mundo</button>
-      </div>
-
-      <div class="mods-bento" id="modsGrid"></div>
-    </article>
-
-    <!-- Telemetría y Consola de Eventos -->
-    <article class="glass-card section-card">
-      <span class="eyebrow">📡 Telemetría en Tiempo Real</span>
-      <h3 class="card-heading" style="font-size:24px;">Estado del Nodo</h3>
-
-      <div class="specs-bento">
-        <div class="spec-tile">
-          <span>Nodo Servidor</span>
-          <strong>spokcillo</strong>
-        </div>
-        <div class="spec-tile">
-          <span>Instance ID</span>
-          <strong>i-0830d7dc6ccd4a515</strong>
-        </div>
-        <div class="spec-tile">
-          <span>Región Cloud</span>
-          <strong style="color:var(--accent-1);">AWS us-east-2</strong>
-        </div>
-        <div class="spec-tile">
-          <span>Auto-Apagado</span>
-          <strong style="color:var(--status-ok);">20 min sin jugadores</strong>
+    <section class="hero" id="inicio">
+      <div class="hero-copy">
+        <span class="eyebrow">Un mundo. Una sola entrada.</span>
+        <h1 class="hero-title"><span class="title-green">LA PURGA</span><span class="title-outline">TE ESPERA.</span></h1>
+        <p class="hero-description">Prepara tus herramientas, reúne a tu equipo y vuelve a nuestro mundo. El portal se enciende cuando lo necesitamos; la dirección para entrar no cambia.</p>
+        <div class="hero-meta">
+          <span class="meta-tag">⚒ MODDED SURVIVAL</span>
+          <span class="meta-tag">◈ CLOUD HOSTED</span>
+          <span class="meta-tag">✦ JAVA / FORGE</span>
         </div>
       </div>
 
-      <span class="eyebrow" style="margin-bottom:8px;">📜 Registro de Actividad del Servidor</span>
-      <div class="live-console" id="consoleBox"></div>
-    </article>
-  </section>
-</div>
-
-<!-- MODAL DE AUTORIZACIÓN RÚNICA -->
-<div class="modal-overlay" id="authModal">
-  <div class="glass-card modal-glass">
-    <span class="eyebrow">Seguridad del Santuario · Spokcillo</span>
-    <h3 class="card-heading" style="font-size:24px; margin-bottom:8px;">⚡ Autorizar Orden Cloud</h3>
-    <p style="color:var(--text-secondary); font-size:13px;">
-      Mantén presionado el núcleo 0.5 segundos o pulsa <strong>Validar y Ejecutar Ahora</strong> para enviar la señal a AWS EC2.
-    </p>
-
-    <div class="orb-hold" id="orbHoldBtn">
-      <div class="orb-ring" id="orbRing"></div>
-      <div>
-        <div style="font-size:30px;">💠</div>
-        <strong id="orbPct" style="font-family:var(--font-mono); font-size:13px; color:var(--accent-1);">MANTENER</strong>
+      <div class="hero-scene" aria-label="Paisaje pixel art inspirado en Minecraft">
+        <div class="scene-stars"></div>
+        <div class="scene-moon"></div>
+        <div class="scene-mountain one"></div><div class="scene-mountain two"></div>
+        <div class="scene-tree t1"></div><div class="scene-tree t2"></div>
+        <div class="scene-orb"></div><div class="scene-orb o2"></div><div class="scene-orb o3"></div>
+        <div class="scene-block"><i class="block-top"></i><i class="block-side"></i><i class="block-front"></i></div>
+        <div class="scene-ground"></div>
+        <div class="scene-caption"><div><strong>Overworld // Mythos</strong>LA NOCHE TAMBIÉN ES NUESTRA</div><span class="scene-coords">OVERWORLD · NIGHT</span></div>
       </div>
-    </div>
+    </section>
 
-    <div style="display:flex; gap:10px; justify-content:space-between;">
-      <button class="btn" id="cancelAuthBtn" type="button">Cancelar</button>
-      <button class="btn btn-power-on" id="instantAuthBtn" type="button" style="font-size:13px;">🚀 Validar y Ejecutar Ahora</button>
+    <section class="status-strip reveal" aria-label="Etapas del servidor">
+      <div class="status-step" id="step1"><div class="step-number">01</div><div class="step-copy"><small>Cloud node</small><strong id="step1Text">Consultando…</strong></div></div>
+      <div class="status-step" id="step2"><div class="step-number">02</div><div class="step-copy"><small>IPv4 pública</small><strong id="step2Text">En espera</strong></div></div>
+      <div class="status-step" id="step3"><div class="step-number">03</div><div class="step-copy"><small>Motor del mundo</small><strong id="step3Text">En reposo</strong></div></div>
+      <div class="status-step" id="step4"><div class="step-number">04</div><div class="step-copy"><small>Multijugador</small><strong id="step4Text">Offline</strong></div></div>
+    </section>
+
+    <section class="dashboard-grid section reveal" id="servidor">
+      <article class="panel control-panel tilt-card">
+        <div class="panel-content">
+          <div class="panel-topline">
+            <div>
+              <span class="eyebrow">Control del mundo</span>
+              <h2 class="panel-title" style="margin-top:10px">Enciende la aventura</h2>
+              <p class="panel-subtitle">Administra la máquina que aloja La Purga sin salir de esta página.</p>
+            </div>
+            <div class="server-badge unknown" id="mcBadge"><span class="status-dot busy" id="mcDot"></span><span id="mcStatusLabel">Consultando</span></div>
+          </div>
+          <div class="control-note"><span class="note-icon">✦</span><span>El servidor dispone de apagado automático tras <strong style="color:#d8e9cb">20 minutos sin jugadores conectados</strong>, según la configuración actual del panel.</span></div>
+          <div class="button-row">
+            <button class="btn btn-primary" id="startMcBtn" type="button" disabled><span class="btn-icon">⚡</span><span>Encender servidor</span></button>
+            <button class="btn btn-danger" id="stopMcBtn" type="button" disabled><span class="btn-icon">■</span><span>Apagar</span></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel connection-panel tilt-card">
+        <div class="panel-content">
+          <div class="panel-topline">
+            <div>
+              <span class="eyebrow">Datos de conexión</span>
+              <h2 class="panel-title" style="margin-top:10px">Tu puerta al servidor</h2>
+              <p class="panel-subtitle">Usa el dominio fijo para jugar. La IPv4 de AWS puede cambiar al reiniciar la VM.</p>
+            </div>
+          </div>
+          <div class="connection-grid">
+            <div class="address-card permanent">
+              <div class="address-label"><span>IP para jugar</span><span class="fixed-tag">FIJA</span></div>
+              <div class="address-value" id="fixedDomain">mythos.purga.tech</div>
+              <div class="address-hint">Esta dirección se mantiene igual cada vez que se enciende el servidor.</div>
+              <button class="copy-btn" id="copyDomainBtn" type="button">▣ Copiar dirección</button>
+            </div>
+            <div class="address-card">
+              <div class="address-label"><span>IP pública de la VM</span><span> AWS / EC2 </span></div>
+              <div class="address-value" id="mcIpDisplay">Esperando VM…</div>
+              <div class="address-hint" id="mcIpHint">La IPv4 dinámica aparecerá cuando AWS la informe.</div>
+              <button class="copy-btn" id="copyIpBtn" type="button" disabled>▣ Copiar IPv4</button>
+            </div>
+          </div>
+          <p class="connection-footnote">Importante: para que el dominio fijo siempre dirija a la VM, el registro DNS de <strong>mythos.purga.tech</strong> debe actualizarse con la IPv4 nueva (o apuntar a una Elastic IP).</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="prep-grid section reveal" id="instalacion">
+      <article class="panel pack-panel tilt-card">
+        <div class="panel-content">
+          <span class="eyebrow">Pack oficial requerido</span>
+          <div class="pack-emblem">◇</div>
+          <h3>Tu inventario empieza aquí.</h3>
+          <p>Descarga el paquete de mods de La Purga para mantener la misma configuración que el servidor.</p>
+          <div class="pack-info"><span>▣</span><span>mods.rar</span><span>·</span><span>MEDIAFIRE</span></div>
+          <a class="btn btn-primary" href="https://www.mediafire.com/file/5xly6wpkoruyvti/mods.rar/file" target="_blank" rel="noopener noreferrer">↓ Descargar mods.rar</a>
+          <button class="copy-btn" id="copyModLinkBtn" type="button" style="margin-top:10px">▣ Copiar enlace de descarga</button>
+        </div>
+      </article>
+      <article class="panel steps-panel tilt-card">
+        <div class="panel-content">
+          <span class="eyebrow">Antes de entrar</span>
+          <h2 class="panel-title" style="margin-top:10px">Prepara tu Minecraft</h2>
+          <p class="panel-subtitle">Tres pasos rápidos para evitar errores al conectarte.</p>
+          <div class="install-list">
+            <div class="install-row"><span class="install-num">01</span><p>Descarga y descomprime el archivo <code>mods.rar</code>.</p></div>
+            <div class="install-row"><span class="install-num">02</span><p>Copia los archivos <code>.jar</code> dentro de <code>%appdata%\.minecraft\mods</code>.</p></div>
+            <div class="install-row"><span class="install-num">03</span><p>Abre Minecraft con el perfil <strong style="color:#dce8d4">Forge</strong> y entra usando <code>mythos.purga.tech</code>.</p></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel mods-panel section reveal" id="mods">
+      <div class="panel-content">
+        <div class="mods-toolbar">
+          <div><span class="eyebrow">Ecosistema del mundo</span><h2 class="mods-title">El mundo está modificado. <span style="color:var(--green)">Y se nota.</span></h2></div>
+          <div class="mods-tools"><span class="mods-count"><span id="modCount">8</span> MODS</span><input class="search-input" id="modSearch" type="search" placeholder="Buscar un mod…" aria-label="Buscar mods"></div>
+        </div>
+        <div class="filter-row" role="group" aria-label="Filtrar mods">
+          <button class="filter-chip active" data-cat="all" type="button">Todos</button>
+          <button class="filter-chip" data-cat="Biomas & Cuevas" type="button">Biomas & cuevas</button>
+          <button class="filter-chip" data-cat="Forja & Equipo" type="button">Forja & equipo</button>
+          <button class="filter-chip" data-cat="Shaders & FPS" type="button">Shaders & FPS</button>
+          <button class="filter-chip" data-cat="Utilidad & Mundo" type="button">Utilidad & mundo</button>
+        </div>
+        <div class="mods-grid" id="modsGrid"></div>
+      </div>
+    </section>
+
+    <section class="telemetry-grid section reveal" id="estado">
+      <article class="panel node-panel tilt-card">
+        <div class="panel-content">
+          <span class="eyebrow">Infraestructura cloud</span>
+          <h2 class="panel-title" style="margin-top:10px">El nodo de La Purga</h2>
+          <p class="panel-subtitle">Información de la instancia que gestiona el panel.</p>
+          <div class="spec-grid">
+            <div class="spec-tile"><small>Nombre del nodo</small><strong>spokcillo</strong></div>
+            <div class="spec-tile"><small>Instancia EC2</small><strong>i-0830d7dc6ccd4a515</strong></div>
+            <div class="spec-tile"><small>Región</small><strong>us-east-2</strong></div>
+            <div class="spec-tile"><small>Apagado automático</small><strong>20 min sin jugadores</strong></div>
+          </div>
+        </div>
+      </article>
+      <article class="panel console-panel tilt-card">
+        <div class="panel-content">
+          <div class="console-top"><div><span class="eyebrow">Actividad del sistema</span><h2 class="panel-title" style="margin-top:10px">Registro de eventos</h2></div><div class="console-lights" aria-hidden="true"><i></i><i></i><i></i></div></div>
+          <div class="console-box" id="consoleBox" role="log" aria-live="polite"></div>
+          <div class="console-foot" id="lastSyncText">ÚLTIMA SINCRONIZACIÓN: PENDIENTE</div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer"><span><strong>MYTHOS // LA PURGA</strong> · Un mundo compartido.</span><span>MINECRAFT REALM · <strong>mythos.purga.tech</strong></span></footer>
+  </main>
+
+  <div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <div class="modal-mark" id="modalMark">⚡</div>
+      <h3 id="confirmTitle">¿Encender el servidor?</h3>
+      <p id="confirmDescription">Se enviará una orden a AWS para iniciar la máquina virtual. El servidor estará disponible cuando el panel confirme el estado.</p>
+      <label class="control-key-label" for="controlPin">Clave de control</label>
+      <input class="control-key-input" id="controlPin" type="password" autocomplete="current-password" placeholder="Introduce la clave compartida" required>
+      <div class="modal-actions">
+        <button class="btn btn-soft" id="cancelActionBtn" type="button">Cancelar</button>
+        <button class="btn btn-primary" id="confirmActionBtn" type="button">Sí, continuar</button>
+      </div>
     </div>
   </div>
-</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<div class="toast" id="toast"></div>
+  <script>
+    // Se conserva el contrato del backend original.
+    const LAMBDA_URL = "https://yakcmdk3nraxjqlgl77wh7gczm0hgove.lambda-url.us-east-2.on.aws/";
+    const MODPACK_URL = "https://www.mediafire.com/file/5xly6wpkoruyvti/mods.rar/file";
+    const FIXED_DOMAIN = "mythos.purga.tech";
 
-<script>
-// ================= CONFIGURACIÓN OFICIAL AWS & MEDIAFIRE =================
-const LAMBDA_URL = "https://yakcmdk3nraxjqlgl77wh7gczm0hgove.lambda-url.us-east-2.on.aws/";
-const MODPACK_URL = "https://www.mediafire.com/file/5xly6wpkoruyvti/mods.rar/file";
-const MASTER_PASS = "spokcillo";
+    const SERVER_MODS = [
+      { name: "Alex's Caves", category: "Biomas & Cuevas", icon: "🦖", desc: "Cinco dimensiones subterráneas: cavernas magnéticas, primordiales, tóxicas, abisales y de dulce." },
+      { name: "Tinkers' Construct", category: "Forja & Equipo", icon: "⚒️", desc: "Hornos de fundición multi-bloque para crear armas y herramientas modulares con aleaciones únicas." },
+      { name: "Complementary Shaders + Oculus", category: "Shaders & FPS", icon: "🌌", desc: "Auroras, reflejos en el agua, niebla volumétrica y sombras dinámicas." },
+      { name: "Embeddium (Sodium Forge)", category: "Shaders & FPS", icon: "⚡", desc: "Optimización gráfica para jugar con shaders y mods exigentes." },
+      { name: "Sophisticated Backpacks", category: "Forja & Equipo", icon: "🎒", desc: "Mochilas mejorables con imán de objetos, filtros y mesas de trabajo integradas." },
+      { name: "Waystones", category: "Utilidad & Mundo", icon: "🗿", desc: "Monolitos de teletransporte para viajar entre bases, biomas y aldeas." },
+      { name: "Just Enough Items (JEI)", category: "Utilidad & Mundo", icon: "📖", desc: "Catálogo dentro del inventario para consultar recetas y fundiciones del modpack." },
+      { name: "Citadel & Mantle Core", category: "Utilidad & Mundo", icon: "🏛️", desc: "Bibliotecas base para animaciones, criaturas y estructuras de otros mods." }
+    ];
 
-const SERVER_MODS = [
-  {
-    name: "Alex's Caves",
-    category: "Biomas & Cuevas",
-    icon: "🦖",
-    desc: "Cinco dimensiones subterráneas gigantescas: Cavernas Magnéticas, Primordiales, Tóxicas, Abisales y de Dulce."
-  },
-  {
-    name: "Tinkers' Construct",
-    category: "Forja & Equipo",
-    icon: "⚒️",
-    desc: "Hornos de fundición multi-bloque para forjar armas y herramientas modulares con aleaciones únicas."
-  },
-  {
-    name: "Complementary Shaders + Oculus",
-    category: "Shaders & FPS",
-    icon: "🌌",
-    desc: "Auroras boreales, reflejos cristalinos en el agua, niebla volumétrica y sombras dinámicas en tiempo real."
-  },
-  {
-    name: "Embeddium (Sodium Forge)",
-    category: "Shaders & FPS",
-    icon: "⚡",
-    desc: "Optimización extrema del motor gráfico para duplicar los FPS al jugar con Shaders y mods pesados."
-  },
-  {
-    name: "Sophisticated Backpacks",
-    category: "Forja & Equipo",
-    icon: "🎒",
-    desc: "Mochilas mejorables con imán automático de ítems, filtros inteligentes y mesas de trabajo integradas."
-  },
-  {
-    name: "Waystones",
-    category: "Utilidad & Mundo",
-    icon: "🗿",
-    desc: "Monolitos rúnicos de teletransporte para viajar al instante entre bases, biomas y aldeas."
-  },
-  {
-    name: "Just Enough Items (JEI)",
-    category: "Utilidad & Mundo",
-    icon: "📖",
-    desc: "Catálogo interactivo dentro del inventario para consultar todas las recetas y fundiciones del pack."
-  },
-  {
-    name: "Citadel & Mantle Core",
-    category: "Utilidad & Mundo",
-    icon: "🏛️",
-    desc: "Motor de animaciones cinemáticas, físicas avanzadas de jefes y estructuras para todo el modpack."
-  }
-];
-
-const state = {
-  mc: "off",
-  mcIp: null,
-  authorized: sessionStorage.getItem("spokcillo_auth") === "true",
-  shader: localStorage.getItem("spokcillo_shader_mode") || "aurora",
-  category: "all",
-  search: "",
-  pendingFn: null
-};
-
-// ================= EFECTO SPOTLIGHT EN TARJETAS DE CRISTAL =================
-const cursorGlow = document.getElementById("cursorGlow");
-window.addEventListener("mousemove", (e) => {
-  cursorGlow.style.left = `${e.clientX}px`;
-  cursorGlow.style.top = `${e.clientY}px`;
-
-  document.querySelectorAll(".glass-card").forEach(card => {
-    const rect = card.getBoundingClientRect();
-    card.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
-    card.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
-  });
-});
-
-// ================= CAMBIADOR DE SHADERS (AURORA / SAKURA / LAGOON) =================
-function applyShaderMode(mode) {
-  state.shader = mode;
-  document.body.setAttribute("data-shader", mode);
-  localStorage.setItem("spokcillo_shader_mode", mode);
-  document.querySelectorAll(".shader-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.theme === mode);
-  });
-}
-
-document.querySelectorAll(".shader-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    applyShaderMode(btn.dataset.theme);
-    const names = {
-      aurora: "🌌 Shader: Aurora Astral activado",
-      sakura: "🌸 Shader: Santuario Sakura activado",
-      lagoon: "🏝️ Shader: Laguna Turquesa activado"
+    const state = {
+      mc: "checking",
+      mcIp: null,
+      category: "all",
+      search: "",
+      pendingAction: null,
+      syncInFlight: false,
+      pollInFlight: false,
+      lastSync: null,
+      awsError: false
     };
-    showToast(names[btn.dataset.theme]);
-  });
-});
-applyShaderMode(state.shader);
 
-// ================= NOTIFICACIONES Y CONSOLA =================
-function getTimeStr() {
-  return new Date().toLocaleTimeString("es-CL", { hour12: false });
-}
+    const $ = (id) => document.getElementById(id);
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-function showToast(msg) {
-  const t = document.getElementById("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(window.toastTimer);
-  window.toastTimer = setTimeout(() => t.classList.remove("show"), 3800);
-}
-
-function logEvent(msg, cls = "") {
-  const box = document.getElementById("consoleBox");
-  const line = document.createElement("div");
-  line.className = `log-line ${cls}`;
-  line.textContent = `[${getTimeStr()}] ${msg}`;
-  box.appendChild(line);
-  box.scrollTop = box.scrollHeight;
-}
-
-logEvent("Panel Spokcillo Sanctuary inicializado. Sincronizando con AWS Lambda...", "ok");
-
-// ================= ACTUALIZACIÓN VISUAL DEL ESTADO DEL SERVIDOR =================
-function updatePipelineUI() {
-  const s1 = document.getElementById("step1"),
-        s2 = document.getElementById("step2"),
-        s3 = document.getElementById("step3"),
-        s4 = document.getElementById("step4");
-
-  [s1, s2, s3, s4].forEach(el => el.className = "glass-card step-glass");
-
-  if (state.mc === "on") {
-    [s1, s2, s3, s4].forEach(el => el.classList.add("done"));
-    document.getElementById("step1Text").textContent = "EC2 Online";
-    document.getElementById("step2Text").textContent = state.mcIp || "IP Activa";
-    document.getElementById("step3Text").textContent = "Mods Cargados";
-    document.getElementById("step4Text").textContent = "🟢 Mundo Abierto";
-  } else if (state.mc === "starting") {
-    s1.classList.add("done");
-    s2.classList.add("active");
-    s3.classList.add("active");
-    document.getElementById("step1Text").textContent = "Despertando EC2…";
-    document.getElementById("step2Text").textContent = state.mcIp || "Asignando IP…";
-    document.getElementById("step3Text").textContent = "Iniciando Forge…";
-    document.getElementById("step4Text").textContent = "Cargando…";
-  } else if (state.mc === "stopping") {
-    s1.classList.add("active");
-    document.getElementById("step1Text").textContent = "Apagando Nodo…";
-    document.getElementById("step2Text").textContent = "Liberando IP…";
-    document.getElementById("step3Text").textContent = "Guardando Mundo";
-    document.getElementById("step4Text").textContent = "Cerrando…";
-  } else {
-    document.getElementById("step1Text").textContent = "Nodo Apagado";
-    document.getElementById("step2Text").textContent = "En espera";
-    document.getElementById("step3Text").textContent = "En reposo";
-    document.getElementById("step4Text").textContent = "Offline";
-  }
-}
-
-function renderUI() {
-  const statusMap = {
-    off: "Detenido",
-    starting: "Iniciando Mundo…",
-    stopping: "Guardando y Apagando…",
-    on: "En Ejecución"
-  };
-
-  document.getElementById("jsGateLabel").textContent = state.authorized
-    ? "⚡ Llave Rúnica: Activa"
-    : "🔒 Llave Rúnica";
-
-  const badge = document.getElementById("mcBadge");
-  const dot = document.getElementById("mcDot");
-  badge.className = `server-status-badge ${state.mc}`;
-  dot.className = `dot ${state.mc === "on" ? "online" : (state.mc === "starting" || state.mc === "stopping" ? "busy" : "")}`;
-  document.getElementById("mcStatusLabel").textContent = statusMap[state.mc] || "Detenido";
-
-  document.getElementById("mainServerCard").classList.toggle("online-glow", state.mc === "on");
-
-  const ipVal = document.getElementById("mcIpDisplay");
-  const ipHint = document.getElementById("mcIpHint");
-
-  if (state.mc === "on" && state.mcIp) {
-    ipVal.textContent = state.mcIp;
-    ipHint.textContent = "Servidor listo · Copia la IP y entra con tu perfil Forge";
-  } else if (state.mc === "starting") {
-    ipVal.textContent = "Asignando IPv4…";
-    ipHint.textContent = "AWS está encendiendo la máquina y cargando los mods";
-  } else {
-    ipVal.textContent = "Servidor Apagado";
-    ipHint.textContent = "Pulsa 'Encender Servidor' para asignar una IP pública";
-  }
-
-  const isBusy = state.mc === "starting" || state.mc === "stopping";
-  const startBtn = document.getElementById("startMcBtn");
-  startBtn.disabled = isBusy || state.mc === "on";
-  startBtn.textContent = state.mc === "on"
-    ? "🟢 Servidor en Línea (Listo para jugar)"
-    : (state.mc === "starting" ? "⏳ Encendiendo Servidor en AWS…" : "⚡ Encender Servidor Minecraft");
-
-  document.getElementById("stopMcBtn").disabled = isBusy || state.mc !== "on";
-  updatePipelineUI();
-}
-
-// ================= CONEXIÓN CON AWS LAMBDA =================
-async function syncAws() {
-  const awsDot = document.getElementById("awsDot");
-  const awsTxt = document.getElementById("awsStatusText");
-  try {
-    const res = await fetch(LAMBDA_URL, { method: "GET" });
-    const data = await res.json();
-    if (!res.ok || data.error) {
-      awsDot.className = "dot error";
-      awsTxt.textContent = "Alerta AWS";
-      return;
+    function timeString() {
+      return new Date().toLocaleTimeString("es-CL", { hour12: false });
     }
-    awsDot.className = "dot online";
-    awsTxt.textContent = "AWS Online";
 
-    const oldState = state.mc;
-    const oldIp = state.mcIp;
-    state.mc = data.uiState || "off";
-    state.mcIp = data.ip || null;
+    function showToast(message) {
+      const toast = $("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), 3400);
+    }
 
-    if (oldState !== state.mc || oldIp !== state.mcIp) {
-      if (state.mc === "on" && state.mcIp) {
-        logEvent(`¡Servidor en línea! IP asignada: ${state.mcIp}`, "ok");
-      } else if (state.mc === "off" && oldState !== "off") {
-        logEvent("Servidor detenido correctamente.", "warn");
+    function logEvent(message, kind = "") {
+      const box = $("consoleBox");
+      const line = document.createElement("div");
+      line.className = `log-line ${kind}`;
+      line.textContent = `[${timeString()}] ${message}`;
+      box.appendChild(line);
+      while (box.children.length > 60) box.removeChild(box.firstElementChild);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function copyText(value, label) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(value);
+        } else {
+          const field = document.createElement("textarea");
+          field.value = value;
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand("copy");
+          field.remove();
+          if (!copied) throw new Error("No se pudo acceder al portapapeles");
+        }
+        showToast(`${label} copiada`);
+        logEvent(`${label} copiada al portapapeles.`, "ok");
+      } catch (error) {
+        showToast("No se pudo copiar automáticamente. Selecciona la dirección y cópiala.");
+        logEvent(`No se pudo copiar ${label.toLowerCase()}.`, "warn");
       }
     }
-    renderUI();
-  } catch (e) {
-    awsDot.className = "dot error";
-    awsTxt.textContent = "Sin red Lambda";
-  }
-}
 
-// ================= MODAL DE LLAVE RÚNICA =================
-let holdTimer = null, holdProgress = 0;
-const orbHoldBtn = document.getElementById("orbHoldBtn");
-const orbPct = document.getElementById("orbPct");
-const orbRing = document.getElementById("orbRing");
+    function setAwsStatus(mode, label) {
+      const dot = $("awsDot");
+      dot.className = `status-dot ${mode}`;
+      $("awsStatusText").textContent = label;
+    }
 
-function unlockAndRun() {
-  clearInterval(holdTimer);
-  holdProgress = 100;
-  orbPct.textContent = "100% OK";
-  state.authorized = true;
-  sessionStorage.setItem("spokcillo_auth", "true");
-  document.getElementById("authModal").classList.remove("open");
-  renderUI();
-  if (state.pendingFn) {
-    const fn = state.pendingFn;
-    state.pendingFn = null;
-    fn();
-  }
-}
+    function renderPipeline() {
+      const stepEls = [$("step1"), $("step2"), $("step3"), $("step4")];
+      stepEls.forEach(el => el.className = "status-step");
+      const text = (id, value) => $(id).textContent = value;
 
-function beginHold() {
-  clearInterval(holdTimer);
-  holdTimer = setInterval(() => {
-    holdProgress += 25;
-    orbPct.textContent = `${Math.min(100, holdProgress)}%`;
-    orbRing.style.transform = `rotate(${holdProgress * 3.6}deg)`;
-    if (holdProgress >= 100) unlockAndRun();
-  }, 80);
-}
+      if (state.mc === "on") {
+        stepEls.forEach(el => el.classList.add("done"));
+        text("step1Text", "EC2 encendida");
+        text("step2Text", state.mcIp || "IPv4 asignada");
+        text("step3Text", "Nodo en ejecución");
+        text("step4Text", "Mundo disponible");
+      } else if (state.mc === "starting") {
+        stepEls[0].classList.add("done"); stepEls[1].classList.add("active"); stepEls[2].classList.add("active");
+        text("step1Text", "Despertando EC2…");
+        text("step2Text", state.mcIp || "Asignando IPv4…");
+        text("step3Text", "Iniciando servicios…");
+        text("step4Text", "Preparando mundo…");
+      } else if (state.mc === "stopping") {
+        stepEls[0].classList.add("active");
+        text("step1Text", "Apagando nodo…");
+        text("step2Text", "Liberando IPv4…");
+        text("step3Text", "Deteniendo servicios…");
+        text("step4Text", "Cerrando mundo…");
+      } else if (state.mc === "off") {
+        text("step1Text", "Nodo apagado"); text("step2Text", "En espera");
+        text("step3Text", "En reposo"); text("step4Text", "Offline");
+      } else {
+        text("step1Text", "Sin confirmar"); text("step2Text", "Esperando AWS");
+        text("step3Text", "Sin datos"); text("step4Text", "Estado desconocido");
+      }
+    }
 
-function endHold() {
-  clearInterval(holdTimer);
-  if (holdProgress < 100) {
-    holdProgress = 0;
-    orbPct.textContent = "MANTENER";
-    orbRing.style.transform = "rotate(0deg)";
-  }
-}
+    function renderUI() {
+      const labels = {
+        checking: "Consultando AWS…", unknown: "Sin confirmar", off: "Detenido",
+        starting: "Iniciando mundo…", stopping: "Apagando mundo…", on: "En ejecución"
+      };
+      const badge = $("mcBadge");
+      const dot = $("mcDot");
+      badge.className = `server-badge ${state.mc === "on" ? "on" : state.mc === "starting" || state.mc === "stopping" ? state.mc : state.mc === "unknown" || state.mc === "checking" ? "unknown" : ""}`;
+      dot.className = `status-dot ${state.mc === "on" ? "online" : state.mc === "starting" || state.mc === "stopping" || state.mc === "checking" ? "busy" : state.mc === "unknown" ? "error" : ""}`;
+      $("mcStatusLabel").textContent = labels[state.mc] || "Sin confirmar";
 
-orbHoldBtn.addEventListener("mousedown", beginHold);
-orbHoldBtn.addEventListener("touchstart", beginHold);
-window.addEventListener("mouseup", endHold);
-window.addEventListener("touchend", endHold);
+      if (state.mcIp) {
+        $("mcIpDisplay").textContent = state.mcIp;
+        $("mcIpHint").textContent = state.mc === "off" ? "Última IPv4 informada por AWS. Puede cambiar al volver a encender." : "IPv4 pública que AWS informa para la VM actual.";
+        $("copyIpBtn").disabled = false;
+      } else {
+        $("mcIpDisplay").textContent = state.mc === "checking" ? "Consultando…" : state.mc === "starting" ? "Asignando IPv4…" : "Aún no asignada";
+        $("mcIpHint").textContent = state.mc === "off" ? "AWS asignará una IPv4 pública cuando se encienda la VM." : "La dirección aparecerá cuando AWS la informe.";
+        $("copyIpBtn").disabled = true;
+      }
 
-document.getElementById("instantAuthBtn").addEventListener("click", unlockAndRun);
-document.getElementById("cancelAuthBtn").addEventListener("click", () => {
-  document.getElementById("authModal").classList.remove("open");
-  state.pendingFn = null;
-});
-document.getElementById("jsGateBtn").addEventListener("click", () => {
-  document.getElementById("authModal").classList.add("open");
-});
+      const busy = ["checking", "unknown", "starting", "stopping"].includes(state.mc);
+      $("startMcBtn").disabled = busy || state.mc === "on";
+      $("stopMcBtn").disabled = busy || state.mc !== "on";
+      const startText = $("startMcBtn").querySelector("span:last-child");
+      startText.textContent = state.mc === "on" ? "Servidor encendido" : state.mc === "starting" ? "Encendiendo…" : state.mc === "checking" || state.mc === "unknown" ? "Esperando estado AWS…" : "Encender servidor";
+      renderPipeline();
+    }
 
-function requireGate(fn) {
-  if (state.authorized) {
-    fn();
-    return;
-  }
-  holdProgress = 0;
-  orbPct.textContent = "MANTENER";
-  state.pendingFn = fn;
-  document.getElementById("authModal").classList.add("open");
-}
+    async function syncAws({ quiet = false } = {}) {
+      if (state.syncInFlight) return false;
+      state.syncInFlight = true;
+      if (!quiet) setAwsStatus("busy", "SINCRONIZANDO");
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const response = await fetch(LAMBDA_URL, { method: "GET", cache: "no-store", signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok || data.error) throw new Error(data.error || `Respuesta HTTP ${response.status}`);
+        if (!["off", "starting", "stopping", "on"].includes(data.uiState)) {
+          throw new Error("La respuesta de AWS no incluye un uiState reconocido.");
+        }
 
-async function sendServerPower(target) {
-  requireGate(async () => {
-    const isStart = target === "on";
-    state.mc = isStart ? "starting" : "stopping";
-    renderUI();
+        const previousState = state.mc;
+        const previousIp = state.mcIp;
+        state.mc = data.uiState;
+        state.mcIp = typeof data.ip === "string" && data.ip.trim() ? data.ip.trim() : null;
+        state.lastSync = new Date();
+        state.awsError = false;
+        setAwsStatus("online", "AWS CONECTADO");
+        $("lastSyncText").textContent = `ÚLTIMA SINCRONIZACIÓN: ${state.lastSync.toLocaleTimeString("es-CL", { hour12: false })}`;
 
-    const actionName = isStart ? "start_mc" : "stop_mc";
-    logEvent(`Enviando orden '${actionName}' a AWS Lambda...`, "warn");
+        if (previousState !== state.mc || previousIp !== state.mcIp) {
+          if (state.mc === "on") logEvent(`Nodo en ejecución. IPv4 informada: ${state.mcIp || "no recibida"}.`, "ok");
+          else if (state.mc === "off" && previousState !== "off") logEvent("AWS informa que la instancia está detenida.", "warn");
+          else if (state.mc === "starting") logEvent("AWS está iniciando la instancia.", "warn");
+          else if (state.mc === "stopping") logEvent("AWS está apagando la instancia.", "warn");
+          else if (state.mcIp) logEvent(`IPv4 dinámica actualizada: ${state.mcIp}.`, "ok");
+        }
+        renderUI();
+        return true;
+      } catch (error) {
+        state.awsError = true;
+        setAwsStatus("error", "AWS SIN RESPUESTA");
+        if (state.mc === "checking") state.mc = "unknown";
+        renderUI();
+        if (!quiet) {
+          const message = error.name === "AbortError" ? "Tiempo de espera agotado al consultar AWS." : `No se pudo sincronizar con AWS: ${error.message}`;
+          logEvent(message, "err");
+          showToast("No se pudo consultar el estado de AWS.");
+        }
+        return false;
+      } finally {
+        clearTimeout(timeout);
+        state.syncInFlight = false;
+      }
+    }
 
-    try {
-      const res = await fetch(LAMBDA_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: actionName,
-          pin: MASTER_PASS,
-          usbPassword: MASTER_PASS
-        })
-      });
-      const data = await res.json();
+    function openConfirm(target) {
+      state.pendingAction = target;
+      const isStart = target === "on";
+      $("modalMark").textContent = isStart ? "⚡" : "■";
+      $("confirmTitle").textContent = isStart ? "¿Encender La Purga?" : "¿Apagar La Purga?";
+      $("confirmDescription").textContent = isStart
+        ? "Se enviará una orden a AWS para iniciar la máquina virtual. La IPv4 aparecerá cuando AWS la asigne y el panel reciba el nuevo estado."
+        : "Se enviará una orden a AWS para apagar la máquina virtual. Los jugadores perderán la conexión cuando el apagado se complete.";
+      $("confirmActionBtn").textContent = isStart ? "Sí, encender" : "Sí, apagar";
+      $("confirmActionBtn").className = isStart ? "btn btn-primary" : "btn btn-danger";
+      $("confirmModal").classList.add("open");
+    }
 
-      if (!res.ok || data.error) {
-        showToast(`AWS: ${data.error || "Error"}`);
-        logEvent(`Error devuelto por AWS: ${data.error}`, "err");
-        await syncAws();
+    function closeConfirm() {
+      $("confirmModal").classList.remove("open");
+      $("controlPin").value = "";
+      state.pendingAction = null;
+    }
+
+    async function pollUntil(target) {
+      if (state.pollInFlight) return;
+      state.pollInFlight = true;
+      try {
+        for (let attempt = 0; attempt < 42; attempt++) {
+          await sleep(3500);
+          await syncAws({ quiet: true });
+          if (state.mc === target) {
+            showToast(target === "on" ? "La instancia ya figura encendida." : "La instancia ya figura apagada.");
+            return;
+          }
+        }
+        logEvent("La espera automática terminó; el panel seguirá sincronizando el estado en segundo plano.", "warn");
+        showToast("La orden fue enviada. El estado puede tardar en actualizarse.");
+      } finally {
+        state.pollInFlight = false;
+      }
+    }
+
+    async function sendServerPower(target, controlPin) {
+      const isStart = target === "on";
+      state.mc = isStart ? "starting" : "stopping";
+      renderUI();
+      const actionName = isStart ? "start_mc" : "stop_mc";
+      logEvent(`Enviando orden '${actionName}' a AWS Lambda…`, "warn");
+      $("confirmActionBtn").disabled = true;
+      $("confirmActionBtn").textContent = "Enviando…";
+      try {
+        const response = await fetch(LAMBDA_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: actionName, pin: controlPin, usbPassword: controlPin })
+        });
+        const data = await response.json();
+        if (!response.ok || data.error) throw new Error(data.error || `Respuesta HTTP ${response.status}`);
+        if (["off", "starting", "stopping", "on"].includes(data.uiState)) state.mc = data.uiState;
+        if (typeof data.ip === "string" && data.ip.trim()) state.mcIp = data.ip.trim();
+        closeConfirm();
+        renderUI();
+        showToast(isStart ? "Orden de encendido enviada a AWS." : "Orden de apagado enviada a AWS.");
+        logEvent(`AWS aceptó la orden '${actionName}'.`, "ok");
+        pollUntil(isStart ? "on" : "off");
+      } catch (error) {
+        state.mc = "unknown";
+        renderUI();
+        const message = `No se pudo completar '${actionName}': ${error.message}`;
+        showToast("Error al enviar la orden a AWS.");
+        logEvent(message, "err");
+        syncAws({ quiet: true });
+      } finally {
+        $("confirmActionBtn").disabled = false;
+        $("confirmActionBtn").textContent = isStart ? "Sí, encender" : "Sí, apagar";
+      }
+    }
+
+    // Acciones de control
+    $("startMcBtn").addEventListener("click", () => openConfirm("on"));
+    $("stopMcBtn").addEventListener("click", () => openConfirm("off"));
+    $("confirmActionBtn").addEventListener("click", () => {
+      const target = state.pendingAction;
+      const controlPin = $("controlPin").value.trim();
+      if (!target) return;
+      if (!controlPin) {
+        showToast("Introduce la clave de control para continuar.");
+        $("controlPin").focus();
         return;
       }
-
-      showToast(isStart ? "⚡ Encendiendo servidor en AWS…" : "🛑 Apagando servidor en AWS…");
-      logEvent(`Orden '${actionName}' aceptada por AWS EC2.`, "ok");
-
-      const poll = setInterval(async () => {
-        await syncAws();
-        if ((isStart && state.mc === "on" && state.mcIp) || (!isStart && state.mc === "off")) {
-          clearInterval(poll);
-        }
-      }, 3500);
-    } catch (e) {
-      showToast("Error de conexión con AWS Lambda.");
-      logEvent(`Fallo de red: ${e.message}`, "err");
+      sendServerPower(target, controlPin);
+    });
+    $("controlPin").addEventListener("keydown", event => {
+      if (event.key === "Enter") $("confirmActionBtn").click();
+    });
+    $("cancelActionBtn").addEventListener("click", closeConfirm);
+    $("confirmModal").addEventListener("click", event => {
+      if (event.target === $("confirmModal")) closeConfirm();
+    });
+    window.addEventListener("keydown", event => { if (event.key === "Escape") closeConfirm(); });
+    $("syncBtn").addEventListener("click", async () => {
+      const icon = $("syncBtn");
+      icon.classList.add("spin");
       await syncAws();
+      icon.classList.remove("spin");
+    });
+
+    // Copiar direcciones y pack
+    $("copyDomainBtn").addEventListener("click", () => copyText(FIXED_DOMAIN, "Dirección fija"));
+    $("copyIpBtn").addEventListener("click", () => {
+      if (state.mcIp) copyText(state.mcIp, "IPv4 de la VM");
+    });
+    $("copyModLinkBtn").addEventListener("click", () => copyText(MODPACK_URL, "Enlace del modpack"));
+
+    // Catálogo de mods: búsqueda + filtros
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
     }
-  });
-}
 
-document.getElementById("startMcBtn").addEventListener("click", () => sendServerPower("on"));
-document.getElementById("stopMcBtn").addEventListener("click", () => sendServerPower("off"));
-document.getElementById("syncBtn").addEventListener("click", () => {
-  syncAws();
-  showToast("🔄 Estado actualizado");
-});
+    function renderMods() {
+      const query = state.search.trim().toLocaleLowerCase("es");
+      const visible = SERVER_MODS.filter(mod => {
+        const categoryMatch = state.category === "all" || mod.category === state.category;
+        const text = `${mod.name} ${mod.desc} ${mod.category}`.toLocaleLowerCase("es");
+        return categoryMatch && text.includes(query);
+      });
+      $("modCount").textContent = visible.length;
+      $("modsGrid").innerHTML = visible.length ? visible.map((mod, index) => `
+        <article class="mod-card" style="animation-delay:${Math.min(index * 45, 270)}ms">
+          <div class="mod-card-top"><div class="mod-icon">${escapeHTML(mod.icon)}</div><span class="mod-category">${escapeHTML(mod.category)}</span></div>
+          <div><h3 class="mod-name">${escapeHTML(mod.name)}</h3><p class="mod-desc">${escapeHTML(mod.desc)}</p></div>
+        </article>
+      `).join("") : `<div class="empty-state">No encontramos mods que coincidan con la búsqueda.</div>`;
+    }
 
-document.getElementById("copyIpBtn").addEventListener("click", () => {
-  if (state.mcIp) {
-    navigator.clipboard.writeText(state.mcIp);
-    showToast(`📋 ¡IP copiada!: ${state.mcIp}`);
-    logEvent(`IP copiada al portapapeles: ${state.mcIp}`, "ok");
-  } else {
-    showToast("⚠️ Enciende el servidor primero para obtener la IP.");
-  }
-});
+    document.querySelectorAll(".filter-chip").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".filter-chip").forEach(chip => chip.classList.remove("active"));
+        button.classList.add("active");
+        state.category = button.dataset.cat;
+        renderMods();
+      });
+    });
+    $("modSearch").addEventListener("input", event => { state.search = event.target.value; renderMods(); });
 
-document.getElementById("copyModLinkBtn").addEventListener("click", () => {
-  navigator.clipboard.writeText(MODPACK_URL);
-  showToast("🔗 ¡Enlace de MediaFire (mods.rar) copiado!");
-  logEvent("Enlace de descarga de mods.rar copiado al portapapeles.", "ok");
-});
+    // Aparición progresiva de secciones al desplazarse
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .08, rootMargin: "0px 0px -35px 0px" });
+    document.querySelectorAll(".reveal").forEach(element => revealObserver.observe(element));
 
-// ================= RENDERIZADO DEL CATÁLOGO DE MODS =================
-function renderMods() {
-  const grid = document.getElementById("modsGrid");
-  const list = SERVER_MODS.filter(m => {
-    const matchCat = state.category === "all" || m.category === state.category;
-    const q = state.search.toLowerCase();
-    const matchText = m.name.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q) || m.category.toLowerCase().includes(q);
-    return matchCat && matchText;
-  });
+    // Efecto tilt suave con el cursor, solo en equipos con puntero preciso
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      document.querySelectorAll(".tilt-card").forEach(card => {
+        card.addEventListener("pointermove", event => {
+          const rect = card.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / rect.width;
+          const y = (event.clientY - rect.top) / rect.height;
+          card.style.setProperty("--mx", `${x * 100}%`);
+          card.style.setProperty("--my", `${y * 100}%`);
+          card.style.transform = `perspective(1100px) rotateX(${(0.5 - y) * 1.9}deg) rotateY(${(x - 0.5) * 2.2}deg) translateY(-2px)`;
+        });
+        card.addEventListener("pointerleave", () => { card.style.transform = ""; });
+      });
+      const pointerLight = $("pointerLight");
+      let pointerFrame = 0;
+      window.addEventListener("pointermove", event => {
+        if (pointerFrame) return;
+        pointerFrame = requestAnimationFrame(() => {
+          pointerLight.style.left = `${event.clientX}px`;
+          pointerLight.style.top = `${event.clientY}px`;
+          pointerFrame = 0;
+        });
+      }, { passive: true });
+    }
 
-  document.getElementById("modCount").textContent = SERVER_MODS.length;
+    // Partículas voxel: pequeños bloques de luz, limitados y pausados en pestañas ocultas.
+    (() => {
+      const canvas = $("voxelCanvas");
+      const ctx = canvas.getContext("2d", { alpha: true });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!ctx || reduceMotion) return;
+      let width = 0, height = 0, dpr = 1, raf = 0;
+      let particles = [];
+      const amount = () => Math.min(72, Math.max(24, Math.floor(window.innerWidth / 19)));
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth; height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`; canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        particles = Array.from({ length: amount() }, () => ({
+          x: Math.random() * width, y: Math.random() * height,
+          size: Math.random() * 3 + 1.2,
+          vx: (Math.random() - .5) * .18,
+          vy: -.12 - Math.random() * .3,
+          alpha: .13 + Math.random() * .36,
+          phase: Math.random() * Math.PI * 2
+        }));
+      }
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        const t = performance.now() * .00035;
+        for (const p of particles) {
+          p.x += p.vx + Math.sin(t + p.phase) * .12;
+          p.y += p.vy;
+          if (p.y < -12) { p.y = height + 10; p.x = Math.random() * width; }
+          if (p.x < -10) p.x = width + 8;
+          if (p.x > width + 10) p.x = -8;
+          ctx.globalAlpha = p.alpha * (.72 + Math.sin(t * 2 + p.phase) * .28);
+          ctx.fillStyle = "#b8e68b";
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+        raf = requestAnimationFrame(draw);
+      }
+      function start() { if (!raf && !document.hidden) raf = requestAnimationFrame(draw); }
+      function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+      resizeCanvas(); start();
+      window.addEventListener("resize", resizeCanvas, { passive: true });
+      document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
+    })();
 
-  grid.innerHTML = list.map(mod => `
-    <div class="mod-item">
-      <div>
-        <div class="mod-item-top">
-          <div class="mod-emoji">${mod.icon}</div>
-          <span class="mod-tag">${mod.category}</span>
-        </div>
-        <h4 class="mod-title">${mod.name}</h4>
-        <p class="mod-desc">${mod.desc}</p>
-      </div>
-    </div>
-  `).join("");
-}
-
-document.querySelectorAll(".chip").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".chip").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.category = btn.dataset.cat;
+    // Inicio y sincronización periódica
+    logEvent("Panel MYTHOS // LA PURGA iniciado.", "ok");
+    logEvent("Consultando estado de la instancia en AWS us-east-2…", "warn");
     renderMods();
-  });
-});
-
-document.getElementById("modSearch").addEventListener("input", (e) => {
-  state.search = e.target.value;
-  renderMods();
-});
-
-// ================= MOTOR CANVAS DE PARTÍCULAS SHADER (ESTRELLAS / PÉTALOS SAKURA / DESTELLOS) =================
-const canvas = document.getElementById("shaderCanvas");
-const ctx = canvas.getContext("2d");
-let stars = [];
-let particles = [];
-
-function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-window.addEventListener("resize", resize);
-resize();
-
-for (let i = 0; i < 150; i++) {
-  stars.push({
-    x: Math.random() * window.innerWidth,
-    y: Math.random() * (window.innerHeight * 0.78),
-    r: Math.random() * 1.7 + 0.4,
-    alpha: Math.random(),
-    delta: Math.random() * 0.016 + 0.004
-  });
-}
-
-for (let i = 0; i < 45; i++) {
-  particles.push({
-    x: Math.random() * window.innerWidth,
-    y: Math.random() * window.innerHeight,
-    size: Math.random() * 3.5 + 1.5,
-    vx: (Math.random() - 0.5) * 0.65,
-    vy: (Math.random() - 0.5) * 0.5 - 0.25,
-    alpha: Math.random() * 0.75 + 0.25,
-    angle: Math.random() * Math.PI * 2,
-    spin: (Math.random() - 0.5) * 0.03
-  });
-}
-
-function renderShaderCanvas() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const mode = state.shader;
-  const isOnline = state.mc === "on";
-
-  // Estrellas centelleantes
-  stars.forEach(s => {
-    s.alpha += s.delta;
-    if (s.alpha > 1 || s.alpha < 0.15) s.delta = -s.delta;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    ctx.fillStyle = mode === "lagoon"
-      ? `rgba(220, 250, 255, ${s.alpha * 0.55})`
-      : `rgba(255, 255, 255, ${s.alpha * 0.88})`;
-    ctx.fill();
-  });
-
-  // Partículas atmosféricas según el Shader activo
-  particles.forEach(p => {
-    p.x += p.vx;
-    p.y += mode === "sakura" ? Math.abs(p.vy) + 0.35 : (isOnline ? p.vy * 1.7 : p.vy);
-    p.angle += p.spin;
-
-    if (p.y < -15) p.y = canvas.height + 15;
-    if (p.y > canvas.height + 15) p.y = -15;
-    if (p.x < -15) p.x = canvas.width + 15;
-    if (p.x > canvas.width + 15) p.x = -15;
-
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.angle);
-
-    let color;
-    if (mode === "sakura") {
-      // Pétalos de cerezo brillantes y chispas de farol cálido
-      color = `rgba(255, 135, 195, ${p.alpha})`;
-      ctx.fillStyle = color;
-      ctx.shadowBlur = 12;
-      ctx.shadowColor = color;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.75, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (mode === "lagoon") {
-      // Destellos turquesa / esmeralda sobre el agua
-      color = `rgba(0, 242, 254, ${p.alpha})`;
-      ctx.fillStyle = color;
-      ctx.shadowBlur = 16;
-      ctx.shadowColor = color;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.size, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      // Polvo estelar de Aurora (Cian y Magenta)
-      color = isOnline ? `rgba(0, 255, 170, ${p.alpha})` : `rgba(0, 245, 212, ${p.alpha})`;
-      ctx.fillStyle = color;
-      ctx.shadowBlur = 16;
-      ctx.shadowColor = color;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.size * 0.9, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  });
-
-  requestAnimationFrame(renderShaderCanvas);
-}
-
-renderShaderCanvas();
-renderMods();
-renderUI();
-syncAws();
-setInterval(syncAws, 5000);
-</script>
+    renderUI();
+    syncAws();
+    setInterval(() => syncAws({ quiet: true }), 8000);
+  </script>
 </body>
 </html>
