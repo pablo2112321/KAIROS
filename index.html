@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a120d">
-  <meta name="description" content="Panel oficial de La Purga Minecraft. Entra al mundo, consulta el estado del servidor y descarga el pack de mods.">
-  <title>MYTHOS — Minecraft Realm</title>
+  <meta name="theme-color" content="#090a09">
+  <meta name="description" content="DAYZ // Survival Protocol. Prepara tu equipo, activa el servidor y sobrevive a La Purga.">
+  <title>DAYZ // SURVIVAL PROTOCOL — La Purga</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -582,6 +582,133 @@
       .server-badge.on, .status-step.active, .address-card.permanent::after { animation: none !important; }
       .btn::after, .copy-btn::after { display:none; }
     }
+
+    /* Protocolo visual: zona de cuarentena postapocaliptica. */
+    :root {
+      --bg: #080909;
+      --bg-2: #101311;
+      --panel: rgba(18, 21, 18, .92);
+      --panel-2: rgba(26, 29, 24, .96);
+      --panel-soft: rgba(24, 27, 23, .72);
+      --line: rgba(174, 181, 151, .17);
+      --line-strong: rgba(196, 184, 130, .4);
+      --green: #899b67;
+      --green-bright: #b6c88c;
+      --green-deep: #4b5c3a;
+      --gold: #d29b4d;
+      --text: #e7e5d8;
+      --muted: #9c9d91;
+      --dim: #686e64;
+      --red: #b94d42;
+      --amber: #d29b4d;
+    }
+    body {
+      background: #080909;
+      font-family: var(--sans);
+    }
+    .world-bg {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(116, 128, 79, .13), transparent 42%),
+        radial-gradient(ellipse at 85% 40%, rgba(116, 47, 36, .12), transparent 30%),
+        linear-gradient(180deg, #171a16 0%, #0b0d0c 48%, #060707 100%);
+    }
+    .world-bg::before {
+      opacity: .16;
+      background-image: linear-gradient(rgba(179, 187, 157, .1) 1px, transparent 1px), linear-gradient(90deg, rgba(179, 187, 157, .1) 1px, transparent 1px);
+      background-size: 46px 46px;
+      mask-image: linear-gradient(to bottom, black, transparent 70%);
+    }
+    .world-bg::after {
+      opacity: .4;
+      background: repeating-linear-gradient(105deg, transparent 0 90px, rgba(185, 190, 160, .025) 100px 103px, transparent 115px 220px);
+      filter: blur(7px);
+      animation: quarantine-fog 24s linear infinite alternate;
+    }
+    .world-glow { background: rgba(142, 157, 91, .08); }
+    .horizon { opacity: .65; background: linear-gradient(180deg, transparent, rgba(3, 5, 4, .98)); }
+    .topbar {
+      border-radius: 3px;
+      border-color: rgba(190, 180, 130, .24);
+      background: rgba(12, 14, 13, .86);
+      box-shadow: 0 12px 42px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(220, 207, 159, .08);
+    }
+    .brand-cube {
+      border-radius: 2px;
+      background: linear-gradient(145deg, #b5bd91, #687455 70%, #3c4635);
+      box-shadow: 0 8px 28px rgba(112, 132, 75, .2), inset 0 2px 0 rgba(255,255,255,.28);
+    }
+    .brand-name { letter-spacing: .12em; }
+    .brand-sub { color: #aa8560; }
+    .system-pill, .region-pill { border-radius: 3px; text-transform: uppercase; }
+    .hero { min-height: 480px; }
+    .eyebrow { color: #b7a56c; letter-spacing: .13em; }
+    .eyebrow::before { background: var(--red); box-shadow: 0 0 12px rgba(185,77,66,.5); }
+    .hero-title {
+      letter-spacing: .015em;
+      text-transform: uppercase;
+      text-shadow: 0 6px 28px rgba(0,0,0,.7);
+    }
+    .hero-title .title-green { color: #c1c5a1; text-shadow: 0 0 35px rgba(182,200,140,.13); }
+    .hero-title .title-outline { color: #e8e4d5; }
+    .hero-description { color: #b1b1a6; max-width: 550px; }
+    .meta-tag { border-radius: 2px; color: #c0bba4; background: rgba(0,0,0,.25); }
+    .hero-scene {
+      border-radius: 3px;
+      min-height: 410px;
+      background: linear-gradient(180deg, #34382f 0%, #252a25 39%, #171b18 70%, #0b0e0d 100%);
+      border-color: rgba(211, 191, 131, .27);
+    }
+    .hero-scene::before {
+      background: radial-gradient(circle at 73% 25%, rgba(217, 168, 78, .2), transparent 18%), linear-gradient(125deg, rgba(9,17,10,.12), rgba(5,11,7,.72));
+    }
+    .scene-moon { background: #c3b790; border-radius: 50%; }
+    .scene-ground { background: linear-gradient(180deg, #646b4b 0 12px, #4a4030 12px 58%, #292522 58%); }
+    .scene-caption strong { text-transform: uppercase; letter-spacing: .08em; }
+    .panel, .status-step, .address-card, .mod-card, .install-row, .spec-tile {
+      border-radius: 3px;
+      border-color: rgba(180, 181, 151, .18);
+    }
+    .panel {
+      background: linear-gradient(145deg, rgba(28, 31, 26, .95), rgba(11, 13, 12, .94));
+      box-shadow: 0 26px 70px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(220, 207, 159, .05);
+    }
+    .panel::after {
+      content: "[ QUARANTINE CONTROL ]";
+      position: absolute; top: 14px; right: 18px; color: rgba(205, 184, 119, .28);
+      font: 8px var(--mono); letter-spacing: .12em; pointer-events: none;
+    }
+    .status-step { background: rgba(17, 20, 18, .9); }
+    .status-step.active { border-color: rgba(210,155,77,.55); background: rgba(65,46,22,.45); }
+    .status-step.done { border-color: rgba(137,155,103,.42); background: rgba(49,62,38,.44); }
+    .step-number { border-radius: 2px; }
+    .server-badge { border-radius: 2px; text-transform: uppercase; }
+    .server-badge.on { color: #c4d69b; border-color: rgba(137,155,103,.55); background: rgba(64,84,46,.3); }
+    .btn { border-radius: 2px; text-transform: uppercase; letter-spacing: .055em; }
+    .btn-primary {
+      color: #10140d;
+      background: linear-gradient(135deg, #a9bc7c, #66784f 70%, #4d5d3d);
+      box-shadow: 0 9px 26px rgba(86, 108, 57, .22), inset 0 1px 0 rgba(255,255,255,.3);
+    }
+    .btn-danger { color: #db8d7e; border-color: rgba(185,77,66,.45); background: rgba(91,31,27,.28); }
+    .btn-danger:hover:not(:disabled) { border-color: rgba(220,103,88,.75); background: rgba(116,41,35,.42); }
+    .address-card.permanent { border-color: rgba(137,155,103,.45); background: linear-gradient(145deg, rgba(55,70,42,.3), rgba(5,8,7,.55)); }
+    .address-card, .spec-tile, .install-row, .mod-card { background: rgba(5, 8, 7, .5); }
+    .fixed-tag { color: #c1cf98; border-radius: 2px; }
+    .pack-panel {
+      background: linear-gradient(145deg, rgba(61,62,42,.58), rgba(15,18,15,.95) 62%);
+      border-color: rgba(210,155,77,.35);
+    }
+    .pack-emblem { border-radius: 2px; color: #d29b4d; }
+    .mods-panel { border-top: 2px solid rgba(185,77,66,.58); }
+    .mod-icon { border-radius: 2px; background: rgba(137,155,103,.12); }
+    .console-box { border-radius: 2px; background: rgba(2, 5, 4, .86); }
+    .footer { border-top-color: rgba(185,77,66,.25); }
+    @keyframes quarantine-fog { from { transform: translateX(-3%) scale(1.02); } to { transform: translateX(3%) scale(1.08); } }
+    @media (max-width: 680px) {
+      .hero-title { font-size: clamp(36px, 12vw, 61px); }
+      .panel::after { display: none; }
+      #sobrevive .install-list { grid-template-columns: 1fr !important; }
+    }
   </style>
 </head>
 <body>
@@ -594,11 +721,11 @@
 
   <main class="container">
     <header class="topbar">
-      <a class="brand" href="#inicio" aria-label="MYTHOS La Purga, inicio">
+      <a class="brand" href="#inicio" aria-label="DAYZ La Purga, inicio">
         <div class="brand-cube" aria-hidden="true">⛏</div>
         <div>
-          <div class="brand-name">MYTHOS <span style="color:var(--green)">//</span></div>
-          <span class="brand-sub">Minecraft · Survival modded realm</span>
+          <div class="brand-name">DAYZ <span style="color:var(--red)">//</span></div>
+          <span class="brand-sub">Survival protocol · Zona de cuarentena</span>
         </div>
       </a>
       <div class="topbar-right">
@@ -613,13 +740,13 @@
 
     <section class="hero" id="inicio">
       <div class="hero-copy">
-        <span class="eyebrow">EL PORTAL ESTÁ EN TUS MANOS.</span>
-        <h1 class="hero-title"><span class="title-green">LA PURGA</span><span class="title-outline">TE ESPERA.</span></h1>
-        <p class="hero-description">Prepara tus herramientas, reúne a tu equipo y vuelve a nuestro mundo. Activa el servidor con un solo clic, copia la dirección permanente y entra a jugar con tu equipo.</p>
+        <span class="eyebrow">PROTOCOLO DE SUPERVIVENCIA // ACCESO RESTRINGIDO</span>
+        <h1 class="hero-title"><span class="title-green">DAYZ //</span><span class="title-outline">SURVIVAL PROTOCOL</span></h1>
+        <p class="hero-description">La infección se expandió. Los recursos son escasos. Reúne a tu escuadrón, prepara tu equipo y activa el único refugio que sigue transmitiendo señal.</p>
         <div class="hero-meta">
-          <span class="meta-tag">⚒ MODDED SURVIVAL</span>
-          <span class="meta-tag">◈ CLOUD HOSTED</span>
-          <span class="meta-tag">✦ JAVA / FORGE</span>
+          <span class="meta-tag">☣ ZONA INFECTADA</span>
+          <span class="meta-tag">◈ SEÑAL AWS</span>
+          <span class="meta-tag">✦ JAVA / FORGE 1.20.1</span>
         </div>
       </div>
 
@@ -631,7 +758,7 @@
         <div class="scene-orb"></div><div class="scene-orb o2"></div><div class="scene-orb o3"></div>
         <div class="scene-block"><i class="block-top"></i><i class="block-side"></i><i class="block-front"></i></div>
         <div class="scene-ground"></div>
-        <div class="scene-caption"><div><strong>Overworld // Mythos</strong>LA NOCHE TAMBIÉN ES NUESTRA</div><span class="scene-coords">OVERWORLD · NIGHT</span></div>
+        <div class="scene-caption"><div><strong>Sector 07 // La Purga</strong>SEÑAL DE CUARENTENA DETECTADA</div><span class="scene-coords">INFECTED ZONE · NIGHT</span></div>
       </div>
     </section>
 
@@ -648,15 +775,15 @@
           <div class="panel-topline">
             <div>
               <span class="eyebrow">Control del mundo</span>
-              <h2 class="panel-title" style="margin-top:10px">Enciende la aventura</h2>
-              <p class="panel-subtitle">Administra la máquina que aloja La Purga sin salir de esta página.</p>
+              <h2 class="panel-title" style="margin-top:10px">Terminal de control</h2>
+              <p class="panel-subtitle">Activa el refugio, verifica la señal y coordina el acceso de tu escuadrón.</p>
             </div>
             <div class="server-badge unknown" id="mcBadge"><span class="status-dot busy" id="mcDot"></span><span id="mcStatusLabel">Consultando</span></div>
           </div>
           <div class="control-note"><span class="note-icon">✦</span><span>El servidor dispone de apagado automático tras <strong style="color:#d8e9cb">20 minutos sin jugadores conectados</strong>, según la configuración actual del panel.</span></div>
           <div class="button-row">
             <button class="btn btn-primary" id="startMcBtn" type="button" disabled><span class="btn-icon">⚡</span><span>Encender servidor</span></button>
-            <button class="btn btn-danger" id="stopMcBtn" type="button" disabled><span class="btn-icon">■</span><span>Apagar</span></button>
+            <button class="btn btn-danger" id="stopMcBtn" type="button" disabled><span class="btn-icon">■</span><span>Apagar servidor</span></button>
           </div>
         </div>
       </article>
@@ -692,28 +819,54 @@
     <section class="prep-grid section reveal" id="instalacion">
       <article class="panel pack-panel tilt-card">
         <div class="panel-content">
-          <span class="eyebrow">Pack oficial requerido</span>
-          <div class="pack-emblem">◇</div>
-          <h3>Tu inventario empieza aquí.</h3>
-          <p>Descarga el paquete de mods de La Purga para mantener la misma configuración que el servidor.</p>
-          <div class="pack-info"><span>▣</span><span>mods.rar</span><span>·</span><span>MEDIAFIRE</span></div>
-          <a class="btn btn-primary" href="https://www.mediafire.com/file/5xly6wpkoruyvti/mods.rar/file" target="_blank" rel="noopener noreferrer">↓ Descargar mods.rar</a>
-          <button class="copy-btn" id="copyModLinkBtn" type="button" style="margin-top:10px">▣ Copiar enlace de descarga</button>
+          <span class="eyebrow">Protocolo de despliegue · Paso 01</span>
+          <div class="pack-emblem">⚠</div>
+          <h3>Instalar Forge</h3>
+          <p>El cliente autorizado para entrar a la zona es Minecraft Forge 1.20.1 — 47.4.28.</p>
+          <div class="pack-info"><span>▣</span><span>forge-1.20.1-47.4.28</span><span>·</span><span>ARCHIVO RECUPERADO</span></div>
+          <a class="btn btn-primary" href="https://www.mediafire.com/file/64mibok4al25c5h/forge-1.20.1-47.4.28-installer.jar/file" target="_blank" rel="noopener noreferrer">↓ Descargar Forge</a>
+          <div class="install-list">
+            <div class="install-row"><span class="install-num">01</span><p>Descarga Forge.</p></div>
+            <div class="install-row"><span class="install-num">02</span><p>Ejecuta el instalador.</p></div>
+            <div class="install-row"><span class="install-num">03</span><p>Selecciona <strong style="color:#dce8d4">Install Client</strong>.</p></div>
+            <div class="install-row"><span class="install-num">04</span><p>Espera la instalación.</p></div>
+            <div class="install-row"><span class="install-num">05</span><p>Inicia Minecraft con <strong style="color:#dce8d4">Forge 1.20.1</strong>.</p></div>
+          </div>
         </div>
       </article>
       <article class="panel steps-panel tilt-card">
         <div class="panel-content">
-          <span class="eyebrow">Antes de entrar</span>
-          <h2 class="panel-title" style="margin-top:10px">Prepara tu Minecraft</h2>
-          <p class="panel-subtitle">Tres pasos rápidos para evitar errores al conectarte.</p>
+          <span class="eyebrow">Protocolo de despliegue · Paso 02</span>
+          <h2 class="panel-title" style="margin-top:10px">Paquete de suministros</h2>
+          <p class="panel-subtitle">[ CLASIFICACIÓN: SUPERVIVENCIA ] · [ ESTADO: DISPONIBLE ]</p>
+          <div class="pack-info" style="margin-top:18px"><span>▣</span><span>mods.rar</span><span>·</span><span>ARCHIVO RECUPERADO</span></div>
+          <a class="btn btn-primary" href="https://www.mediafire.com/file/xh9itqvh30up2c8/mods.rar/file" target="_blank" rel="noopener noreferrer">↓ Descargar mods</a>
           <div class="install-list">
-            <div class="install-row"><span class="install-num">01</span><p>Descarga y descomprime el archivo <code>mods.rar</code>.</p></div>
-            <div class="install-row"><span class="install-num">02</span><p>Copia los archivos <code>.jar</code> dentro de <code>%appdata%\.minecraft\mods</code>.</p></div>
-            <div class="install-row"><span class="install-num">03</span><p>Abre Minecraft con el perfil <strong style="color:#dce8d4">Forge</strong> y entra usando <code>mythos.purga.tech</code>.</p></div>
+            <div class="install-row"><span class="install-num">01</span><p>Descarga <code>mods.rar</code> y extrae su contenido.</p></div>
+            <div class="install-row"><span class="install-num">02</span><p>Copia los mods a la carpeta <code>.minecraft/mods</code>.</p></div>
+            <div class="install-row"><span class="install-num">03</span><p>Abre Minecraft utilizando <strong style="color:#dce8d4">Forge 1.20.1</strong>.</p></div>
           </div>
+          <button class="copy-btn" id="copyModLinkBtn" type="button" style="margin-top:10px">▣ Copiar enlace de descarga</button>
         </div>
       </article>
     </section>
+
+    <section class="panel section reveal" id="sobrevive" style="padding:25px">
+      <div class="panel-content">
+        <span class="eyebrow">Protocolo de despliegue · Paso 03</span>
+        <h2 class="panel-title" style="margin-top:10px">Sobrevive</h2>
+        <p class="panel-subtitle">Abre Minecraft, selecciona Forge 1.20.1, agrega la IP del servidor, conéctate y sobrevive.</p>
+        <div class="install-list" style="grid-template-columns:repeat(5,1fr)">
+          <div class="install-row"><span class="install-num">01</span><p>Abre Minecraft.</p></div>
+          <div class="install-row"><span class="install-num">02</span><p>Selecciona Forge 1.20.1.</p></div>
+          <div class="install-row"><span class="install-num">03</span><p>Agrega la IP.</p></div>
+          <div class="install-row"><span class="install-num">04</span><p>Conéctate.</p></div>
+          <div class="install-row"><span class="install-num">05</span><p><strong style="color:#d29b4d">Sobrevive.</strong></p></div>
+        </div>
+        <p style="margin-top:22px;color:#c5a06a;font:700 13px var(--mono);letter-spacing:.1em">NO TODOS LOS QUE ENTRAN LOGRAN SOBREVIVIR.</p>
+      </div>
+    </section>
+
 
     <section class="telemetry-grid section reveal" id="estado">
       <article class="panel node-panel tilt-card">
@@ -738,7 +891,7 @@
       </article>
     </section>
 
-    <footer class="footer"><span><strong>MYTHOS // LA PURGA</strong> · Un mundo compartido.</span><span>MINECRAFT REALM · <strong>mythos.purga.tech</strong></span></footer>
+    <footer class="footer"><span><strong>DAYZ // LA PURGA</strong> · Un mundo compartido.</span><span>MINECRAFT REALM · <strong>mythos.purga.tech</strong></span></footer>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -746,7 +899,7 @@
   <script>
     // Se conserva el contrato del backend original.
     const LAMBDA_URL = "https://yakcmdk3nraxjqlgl77wh7gczm0hgove.lambda-url.us-east-2.on.aws/";
-    const MODPACK_URL = "https://www.mediafire.com/file/5xly6wpkoruyvti/mods.rar/file";
+    const MODPACK_URL = "https://www.mediafire.com/file/ylazltli6a7qci4/mods.rar/file";
     const FIXED_DOMAIN = "mythos.purga.tech";
 
     const state = {
