@@ -3,554 +3,529 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#06090a">
-  <meta name="description" content="THE LAST OF US // La Purga. Enciende el refugio, consigue los suministros y sobrevive. Servidor Minecraft Forge 1.20.1.">
-  <title>THE LAST OF US // LA PURGA — Protocolo de Supervivencia</title>
+  <meta name="theme-color" content="#0c0e0b">
+  <meta name="description" content="La Purga — un refugio en la zona de cuarentena. Arranca el generador, reúne suministros y sobrevive. Cuando estés perdido en la oscuridad, busca la luz.">
+  <title>THE LAST OF US // LA PURGA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Barlow:wght@400;500;600&family=Special+Elite&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #05080a;
-      --bg2: #0b1210;
-      --ink: #e7efe2;
-      --muted: #8d9c89;
-      --dim: #56635a;
-      --line: rgba(160, 200, 140, .14);
-      --green: #7da36b;
-      --green-bright: #b6e39a;
-      --gold: #f0bf55;
-      --amber: #e3a33c;
-      --red: #e0594a;
-      --glass: rgba(12, 20, 17, .62);
-      --mono: 'DM Mono', ui-monospace, monospace;
-      --pixel: 'Press Start 2P', monospace;
-      --sans: 'Space Grotesk', system-ui, sans-serif;
+      --void: #0a0c09;
+      --moss: #2c3524;
+      --olive: #59633d;
+      --leaf: #8b9a5b;
+      --sage: #b9c29a;
+      --sun: #e9b55f;
+      --rust: #9b4f2c;
+      --spore: #c9803a;
+      --blood: #9c2f24;
+      --paper: #e8dfc8;
+      --paper-dark: #cfc3a4;
+      --ink: #e4dcc8;
+      --ink-dim: #a39c88;
+      --ink-faint: #6f6a5c;
+      --line: rgba(228, 220, 200, .11);
+      --head: 'Oswald', 'Arial Narrow', sans-serif;
+      --body: 'Barlow', system-ui, sans-serif;
+      --type: 'Special Elite', 'Courier New', monospace;
+      --hand: 'Caveat', cursive;
       --mx: 50vw; --my: 40vh;
-      --state: #8d9c89;
-      --state-glow: rgba(141, 156, 137, .35);
+      --gen: #7d776a; --gen-glow: rgba(125, 119, 106, .25);
     }
-    body[data-state="on"] { --state: #b6e39a; --state-glow: rgba(182, 227, 154, .45); }
-    body[data-state="starting"], body[data-state="stopping"] { --state: #f0bf55; --state-glow: rgba(240, 191, 85, .45); }
-    body[data-state="unknown"] { --state: #e0594a; --state-glow: rgba(224, 89, 74, .4); }
+    body[data-state="on"] { --gen: #e9b55f; --gen-glow: rgba(233, 181, 95, .45); }
+    body[data-state="starting"], body[data-state="stopping"] { --gen: #c9803a; --gen-glow: rgba(201, 128, 58, .45); }
+    body[data-state="unknown"] { --gen: #9c2f24; --gen-glow: rgba(156, 47, 36, .4); }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-    body {
-      margin: 0; min-height: 100vh; color: var(--ink); background: var(--bg);
-      font-family: var(--sans); overflow-x: hidden; -webkit-font-smoothing: antialiased;
-    }
-    ::selection { background: var(--gold); color: #120d02; }
+    body { margin: 0; color: var(--ink); background: var(--void); font: 400 17px/1.65 var(--body); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+    ::selection { background: var(--sun); color: #1a1206; }
     a { color: inherit; }
-    code { font-family: var(--mono); color: var(--green-bright); background: rgba(125,163,107,.12); padding: 1px 6px; border-radius: 5px; }
+    img, svg, canvas { display: block; }
 
-    /* ---------- Capas de fondo ---------- */
-    #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-    .bg-gradient {
+    /* ======================= ATMÓSFERA ======================= */
+    #world { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .sky {
       position: fixed; inset: 0; z-index: -1;
       background:
-        radial-gradient(1200px 700px at 80% -10%, rgba(240,191,85,.10), transparent 60%),
-        radial-gradient(900px 600px at 0% 30%, rgba(90,140,80,.12), transparent 60%),
-        linear-gradient(180deg, #070b0c 0%, #05080a 50%, #030506 100%);
+        radial-gradient(1100px 760px at 86% -12%, rgba(233,181,95,.22), transparent 60%),
+        radial-gradient(900px 700px at -10% 40%, rgba(89,99,61,.20), transparent 65%),
+        linear-gradient(180deg, #121510 0%, #0c0e0b 45%, #080907 100%);
     }
-    .flashlight {
-      position: fixed; inset: 0; z-index: 1; pointer-events: none;
-      background: radial-gradient(circle 380px at var(--mx) var(--my), transparent 0%, rgba(2,4,4,.10) 45%, rgba(2,4,4,.62) 100%);
-      transition: opacity .6s;
+    .torch { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity .8s;
+      background: radial-gradient(circle 420px at var(--mx) var(--my), rgba(255,236,190,.05) 0%, transparent 38%, rgba(4,5,3,.58) 100%); }
+    .vignette { position: fixed; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 220px 60px rgba(0,0,0,.75); }
+    .grain { position: fixed; inset: -50%; z-index: 3; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: grain 1s steps(5) infinite; }
+    @keyframes grain { 0%{transform:translate(0,0)} 25%{transform:translate(-3%,2%)} 50%{transform:translate(2%,-3%)} 75%{transform:translate(-2%,-1%)} 100%{transform:translate(0,0)} }
+    .progress { position: fixed; top: 0; left: 0; z-index: 70; height: 2px; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--rust), var(--sun)); }
+
+    /* ======================= INTRO ======================= */
+    .intro { position: fixed; inset: 0; z-index: 100; background: #050604; display: grid; place-items: center; overflow: hidden; cursor: pointer; transition: opacity 1.2s ease, visibility 1.2s; }
+    .intro.gone { opacity: 0; visibility: hidden; }
+    @property --bx { syntax: '<percentage>'; inherits: false; initial-value: 10%; }
+    .intro-beam { position: absolute; inset: 0; background: radial-gradient(circle 260px at var(--bx) 50%, rgba(255,233,180,.17), transparent 70%); animation: sweep 3.2s cubic-bezier(.6,0,.3,1) forwards; }
+    @keyframes sweep { 0% { --bx: 8%; opacity: 0; } 15% { opacity: 1; } 100% { --bx: 50%; opacity: 1; } }
+    .intro-text { position: relative; text-align: center; padding: 0 20px; }
+    .intro-motto { font: 400 clamp(17px, 2.6vw, 26px)/1.6 var(--type); color: var(--paper); letter-spacing: .03em; opacity: 0; animation: fadeUp 1.4s .6s forwards; }
+    .intro-motto span { color: var(--sun); text-shadow: 0 0 24px rgba(233,181,95,.6); }
+    .intro-sub { margin-top: 22px; font: 500 11px var(--head); letter-spacing: .5em; color: var(--ink-faint); opacity: 0; animation: fadeUp 1s 1.6s forwards; text-transform: uppercase; }
+    .intro-skip { position: absolute; bottom: 28px; font: 500 10px var(--head); letter-spacing: .4em; color: var(--ink-faint); text-transform: uppercase; animation: blink 2s infinite; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+    /* ======================= ESTRUCTURA ======================= */
+    .wrap { position: relative; z-index: 4; width: min(1200px, 100% - 44px); margin: 0 auto; }
+    .section { padding-top: 140px; }
+    .kicker { display: inline-flex; align-items: center; gap: 12px; font: 500 12px var(--head); letter-spacing: .38em; text-transform: uppercase; color: var(--sun); }
+    .kicker::before { content: ""; width: 28px; height: 1px; background: currentColor; }
+    .h2 { margin: 16px 0 14px; font: 600 clamp(34px, 5vw, 62px)/1 var(--head); text-transform: uppercase; letter-spacing: .02em; color: var(--paper); }
+    .lead { margin: 0; max-width: 620px; color: var(--ink-dim); font-size: 18px; }
+
+    /* ======================= CABECERA ======================= */
+    .bar { position: sticky; top: 0; z-index: 60; transition: background .5s, border-color .5s; border-bottom: 1px solid transparent; }
+    .bar.solid { background: rgba(10,12,9,.8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-color: var(--line); }
+    .bar-in { width: min(1200px, 100% - 44px); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 74px; }
+    .mark { display: flex; align-items: center; gap: 14px; text-decoration: none; }
+    .mark svg { width: 34px; height: 34px; color: var(--sun); filter: drop-shadow(0 0 10px rgba(233,181,95,.35)); }
+    .mark b { display: block; font: 600 15px var(--head); letter-spacing: .28em; text-transform: uppercase; color: var(--paper); }
+    .mark small { display: block; font: 400 11px var(--type); color: var(--ink-faint); letter-spacing: .06em; }
+    .links { display: flex; gap: 28px; }
+    .links a { position: relative; text-decoration: none; font: 500 13px var(--head); letter-spacing: .26em; text-transform: uppercase; color: var(--ink-dim); transition: color .3s; padding: 6px 0; }
+    .links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--sun); transform: scaleX(0); transform-origin: right; transition: transform .45s cubic-bezier(.7,0,.2,1); }
+    .links a:hover, .links a.on { color: var(--paper); }
+    .links a:hover::after, .links a.on::after { transform: scaleX(1); transform-origin: left; }
+    .signal { display: flex; align-items: center; gap: 10px; font: 500 11px var(--head); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); }
+    .signal .bars { display: flex; gap: 3px; align-items: flex-end; height: 14px; }
+    .signal .bars i { width: 3px; background: var(--ink-faint); border-radius: 1px; transition: background .4s; }
+    .signal .bars i:nth-child(1) { height: 30%; } .signal .bars i:nth-child(2) { height: 55%; } .signal .bars i:nth-child(3) { height: 80%; } .signal .bars i:nth-child(4) { height: 100%; }
+    .signal[data-level="4"] .bars i { background: var(--sun); }
+    .signal[data-level="3"] .bars i:nth-child(-n+3) { background: var(--sage); }
+    .signal[data-level="2"] .bars i:nth-child(-n+2) { background: var(--spore); animation: blink 1s infinite; }
+    .signal[data-level="1"] .bars i:nth-child(1) { background: var(--blood); }
+    .refresh { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink-dim); cursor: pointer; font-size: 16px; transition: color .3s, border-color .3s; }
+    .refresh:hover { color: var(--sun); border-color: rgba(233,181,95,.5); }
+    .refresh.turning span { display: inline-block; animation: turn .9s linear infinite; }
+    @keyframes turn { to { transform: rotate(360deg); } }
+    @keyframes blink { 50% { opacity: .3; } }
+
+    /* ======================= HERO ======================= */
+    .hero { position: relative; min-height: 100vh; margin-top: -74px; display: grid; align-items: end; overflow: hidden; }
+    .hero-scene { position: absolute; inset: 0; }
+    .hero-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hero-scene .layer { will-change: transform; }
+    .hero-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hero-fade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,12,9,.82) 0%, rgba(10,12,9,.35) 45%, transparent 70%), linear-gradient(180deg, rgba(10,12,9,.2) 0%, rgba(10,12,9,0) 30%, rgba(10,12,9,.55) 72%, var(--void) 100%); }
+    .hero-copy { position: relative; z-index: 2; width: min(1200px, 100% - 44px); margin: 0 auto; padding: 0 0 120px; }
+    .title { margin: 0; line-height: .86; text-transform: uppercase; }
+    .title .t1 { display: block; font: 700 clamp(54px, 11vw, 168px) var(--head); letter-spacing: .01em; color: var(--paper); text-shadow: 0 2px 0 rgba(0,0,0,.35), 0 24px 70px rgba(0,0,0,.6); }
+    .title .t1 .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .04em; }
+    .title .t1 .w > span { display: inline-block; transform: translateY(105%); transition: transform 1.3s cubic-bezier(.2,.8,.1,1); }
+    .title .t1 .w:nth-child(2) > span { transition-delay: .1s; } .title .t1 .w:nth-child(3) > span { transition-delay: .2s; } .title .t1 .w:nth-child(4) > span { transition-delay: .3s; }
+    .title.show .t1 .w > span { transform: none; }
+    .title .t2 { display: flex; align-items: center; gap: 18px; margin-top: 18px; font: 400 clamp(18px, 2.6vw, 30px) var(--head); letter-spacing: .7em; color: var(--sun); opacity: 0; transition: opacity 1.4s .9s, letter-spacing 1.8s .9s cubic-bezier(.2,.8,.1,1); }
+    .title.show .t2 { opacity: 1; letter-spacing: .42em; }
+    .title .t2::before { content: ""; width: 60px; height: 1px; background: var(--sun); }
+    .motto { margin: 30px 0 0; max-width: 580px; font: 400 clamp(16px, 1.6vw, 19px)/1.7 var(--type); color: var(--ink-dim); opacity: 0; transform: translateY(14px); transition: opacity 1.2s 1.4s, transform 1.2s 1.4s; }
+    .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 38px; opacity: 0; transform: translateY(14px); transition: opacity 1.2s 1.7s, transform 1.2s 1.7s; }
+    .title.show ~ .motto, .title.show ~ .cta { opacity: 1; transform: none; }
+    .scroll-cue { position: absolute; z-index: 2; right: 40px; bottom: 40px; display: flex; align-items: center; gap: 14px; font: 500 11px var(--head); letter-spacing: .4em; color: var(--ink-faint); text-transform: uppercase; writing-mode: vertical-rl; }
+    .scroll-cue i { width: 1px; height: 60px; background: linear-gradient(var(--sun), transparent); animation: cue 2.4s infinite; transform-origin: top; }
+    @keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+    /* ======================= BOTONES ======================= */
+    .btn { position: relative; display: inline-flex; align-items: center; gap: 12px; padding: 17px 30px; border: 1px solid transparent; border-radius: 2px; overflow: hidden; isolation: isolate;
+      font: 500 14px var(--head); letter-spacing: .26em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: color .4s, border-color .4s, transform .25s, opacity .3s; }
+    .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: scaleX(0); transform-origin: right; transition: transform .55s cubic-bezier(.7,0,.2,1); }
+    .btn:hover::before { transform: scaleX(1); transform-origin: left; }
+    .btn-sun { background: var(--sun); color: #1b1206; }
+    .btn-sun::before { background: var(--paper); }
+    .btn-line { color: var(--paper); border-color: rgba(228,220,200,.35); background: rgba(10,12,9,.25); }
+    .btn-line::before { background: var(--paper); }
+    .btn-line:hover { color: #1b1206; border-color: var(--paper); }
+    .btn:active { transform: scale(.98); }
+    .btn .arrow { transition: transform .4s; }
+    .btn:hover .arrow { transform: translateX(5px); }
+
+    /* ======================= GENERADOR ======================= */
+    .gen-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 30px; margin-top: 50px; align-items: stretch; }
+    .plate { position: relative; padding: 38px; border: 1px solid var(--line); border-radius: 4px;
+      background: linear-gradient(180deg, rgba(28,32,24,.82), rgba(14,16,12,.9)); box-shadow: 0 40px 90px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.03); overflow: hidden; }
+    .plate::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(600px circle at var(--px, 50%) var(--py, 0%), rgba(233,181,95,.06), transparent 40%); }
+    .rivet { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #8c8574, #2c2a24); box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+    .rivet.tl { top: 14px; left: 14px; } .rivet.tr { top: 14px; right: 14px; } .rivet.bl { bottom: 14px; left: 14px; } .rivet.br { bottom: 14px; right: 14px; }
+    .plate-label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 500 12px var(--head); letter-spacing: .32em; text-transform: uppercase; color: var(--ink-faint); }
+    .plate-label b { color: var(--gen); font-weight: 500; transition: color .6s; }
+    .gauge { position: relative; width: min(420px, 100%); margin: 26px auto 0; }
+    .gauge svg { width: 100%; height: auto; overflow: visible; }
+    .gauge .scale-tick { stroke: rgba(228,220,200,.35); }
+    .gauge .scale-tick.major { stroke: rgba(228,220,200,.7); }
+    .gauge .zone-red { stroke: var(--blood); }
+    .gauge .arc-glow { stroke: var(--gen); filter: drop-shadow(0 0 6px var(--gen)); transition: stroke .6s; }
+    .gauge text { font: 500 11px var(--head); letter-spacing: .14em; fill: var(--ink-faint); }
+    .gauge .lamp { fill: var(--gen); filter: drop-shadow(0 0 10px var(--gen)); transition: fill .6s; }
+    .lever { display: grid; justify-items: center; margin-top: 22px; }
+    .hold { position: relative; width: 100%; max-width: 420px; height: 74px; border: 1px solid rgba(228,220,200,.25); border-radius: 2px; background: rgba(0,0,0,.35);
+      color: var(--paper); cursor: pointer; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent;
+      font: 500 15px var(--head); letter-spacing: .3em; text-transform: uppercase; transition: border-color .4s, transform .2s, opacity .3s; }
+    .hold:hover:not([disabled]) { border-color: var(--sun); }
+    .hold[disabled] { cursor: wait; opacity: .55; }
+    .hold .fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--rust), var(--sun)); }
+    .hold .txt { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; height: 100%; }
+    .hold .txt svg { width: 20px; height: 20px; }
+    .hold-help { margin-top: 12px; font: 400 14px var(--type); color: var(--ink-faint); text-align: center; min-height: 2.6em; max-width: 420px; }
+    .status-big { margin-top: 18px; text-align: center; font: 600 clamp(24px, 3vw, 34px) var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--gen); text-shadow: 0 0 30px var(--gen-glow); transition: color .6s; }
+    .journal { display: grid; grid-template-rows: auto 1fr; gap: 34px; }
+    .steps { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 4px; }
+    .steps li { display: grid; grid-template-columns: 34px 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+    .steps li:last-child { border-bottom: 0; }
+    .steps .bulb { width: 14px; height: 14px; margin-left: 10px; border-radius: 50%; background: #2b2a24; box-shadow: inset 0 1px 2px rgba(0,0,0,.6); transition: background .5s, box-shadow .5s; }
+    .steps li.done .bulb { background: var(--sun); box-shadow: 0 0 14px var(--sun), inset 0 -2px 3px rgba(0,0,0,.25); }
+    .steps li.work .bulb { background: var(--spore); animation: blink .9s infinite; box-shadow: 0 0 12px var(--spore); }
+    .steps small { display: block; font: 500 11px var(--head); letter-spacing: .26em; text-transform: uppercase; color: var(--ink-faint); }
+    .steps strong { display: block; font: 500 17px var(--body); color: var(--paper); }
+    .steps time { font: 400 13px var(--type); color: var(--ink-faint); }
+
+    .note { position: relative; padding: 34px 32px 30px; color: #2b261b; border-radius: 2px; transform: rotate(-1.2deg);
+      background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(0,0,0,.05)), repeating-linear-gradient(180deg, transparent 0 31px, rgba(80,110,140,.18) 31px 32px), var(--paper);
+      box-shadow: 0 30px 60px rgba(0,0,0,.5), 0 2px 0 rgba(0,0,0,.2); }
+    .note::before { content: ""; position: absolute; top: -14px; left: 50%; width: 120px; height: 30px; transform: translateX(-50%) rotate(2deg);
+      background: rgba(214, 200, 160, .75); box-shadow: 0 2px 4px rgba(0,0,0,.25); clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%); }
+    .note .stain { position: absolute; right: 24px; bottom: 18px; width: 110px; height: 110px; border-radius: 50%; border: 6px solid rgba(120, 80, 40, .12); filter: blur(.6px); pointer-events: none; }
+    .note h4 { margin: 0 0 6px; font: 700 30px/1.1 var(--hand); color: #3a2f1e; }
+    .note p { margin: 0; font: 500 21px/32px var(--hand); color: #3e3524; }
+    .note .addr { display: inline-block; margin: 10px 0 4px; font: 700 clamp(26px, 3vw, 36px) var(--hand); color: #7d2d1c; border-bottom: 2px solid rgba(125,45,28,.5); transform: rotate(-1deg); word-break: break-all; }
+    .note .copy { margin-top: 16px; background: none; border: 1px dashed rgba(60,50,30,.5); padding: 8px 16px; font: 700 20px var(--hand); color: #3a2f1e; cursor: pointer; border-radius: 2px; transition: background .3s; }
+    .note .copy:hover { background: rgba(60,50,30,.08); }
+    .note .copy.ok { color: #3e5a22; border-color: #3e5a22; }
+
+    /* ======================= SUMINISTROS ======================= */
+    .supplies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-top: 60px; }
+    .card { position: relative; padding: 30px 28px 28px; border: 1px solid var(--line); border-radius: 3px; overflow: hidden;
+      background: linear-gradient(170deg, rgba(36,40,30,.78), rgba(14,16,12,.92)); transition: transform .6s cubic-bezier(.2,.8,.2,1), border-color .5s, box-shadow .6s, opacity 1.1s; }
+    .card:hover { border-color: rgba(233,181,95,.35); box-shadow: 0 40px 80px rgba(0,0,0,.5); }
+    .card .num { position: absolute; right: 18px; top: 6px; font: 700 96px/1 var(--head); color: rgba(228,220,200,.04); transition: color .6s; }
+    .card:hover .num { color: rgba(233,181,95,.09); }
+    .card .icon { width: 54px; height: 54px; color: var(--sun); margin-bottom: 22px; }
+    .card h3 { margin: 0 0 8px; font: 600 26px var(--head); letter-spacing: .08em; text-transform: uppercase; color: var(--paper); }
+    .card p { margin: 0 0 22px; color: var(--ink-dim); font-size: 16px; }
+    .card .item { display: inline-block; margin-bottom: 22px; font: 400 13px var(--type); color: var(--sage); border-left: 2px solid var(--olive); padding: 3px 0 3px 10px; }
+    .checklist { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 10px; }
+    .checklist li { display: flex; gap: 12px; align-items: baseline; font: 400 15px var(--type); color: var(--ink-faint); transition: color .5s; }
+    .checklist li::before { content: ""; flex: 0 0 12px; height: 12px; border: 1px solid var(--ink-faint); transform: translateY(1px); transition: background .4s, border-color .4s, box-shadow .4s; }
+    .checklist li.ticked { color: var(--ink); }
+    .checklist li.ticked::before { background: var(--sun); border-color: var(--sun); box-shadow: 0 0 10px rgba(233,181,95,.5); }
+    .card .small-btn { margin-top: 18px; background: none; border: 0; padding: 0; font: 500 12px var(--head); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-faint); cursor: pointer; transition: color .3s; }
+    .card .small-btn:hover { color: var(--sun); }
+
+    .quote { margin: 150px auto 0; max-width: 900px; text-align: center; }
+    .quote p { margin: 0; font: 400 clamp(22px, 3.4vw, 40px)/1.35 var(--type); color: var(--paper); }
+    .quote .lit { color: var(--sun); text-shadow: 0 0 30px rgba(233,181,95,.5); }
+    .quote .word { opacity: .12; filter: blur(2px); transition: opacity .5s, filter .5s; }
+    .quote .word.on { opacity: 1; filter: none; }
+    .quote cite { display: block; margin-top: 26px; font: 500 12px var(--head); letter-spacing: .5em; color: var(--ink-faint); font-style: normal; text-transform: uppercase; }
+
+    /* ======================= RADIO ======================= */
+    .radio-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 30px; margin-top: 50px; }
+    .rules { display: grid; gap: 18px; }
+    .rule { display: grid; grid-template-columns: 56px 1fr; gap: 18px; align-items: start; padding: 22px; border: 1px solid var(--line); border-radius: 3px; background: rgba(20,23,17,.65); }
+    .rule svg { width: 40px; height: 40px; color: var(--sun); }
+    .rule h4 { margin: 0 0 4px; font: 600 18px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--paper); }
+    .rule p { margin: 0; color: var(--ink-dim); font-size: 15px; }
+    .log { position: relative; padding: 30px 30px 22px; border-radius: 2px; color: #2b261b; transform: rotate(.6deg);
+      background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(0,0,0,.06)), var(--paper-dark); box-shadow: 0 30px 70px rgba(0,0,0,.5); }
+    .log-title { font: 600 13px var(--head); letter-spacing: .4em; color: #5a4c33; border-bottom: 2px solid rgba(90,76,51,.35); padding-bottom: 12px; margin-bottom: 14px; }
+    .log-lines { height: 300px; overflow: auto; font: 400 15px/1.75 var(--type); scrollbar-width: thin; scrollbar-color: rgba(90,76,51,.4) transparent; }
+    .log-lines .ln { opacity: 0; animation: fadeUp .4s forwards; }
+    .log-lines .t { color: #7c6d50; }
+    .log-lines .good { color: #3e5a22; }
+    .log-lines .warn { color: #8a4b1a; }
+    .log-lines .bad { color: #8e2b22; }
+    .log-lines .caret::after { content: "▌"; animation: blink 1s steps(1) infinite; color: #7d2d1c; }
+    .log-foot { margin-top: 12px; font: 400 12px var(--type); color: #7c6d50; }
+
+    /* ======================= PIE ======================= */
+    .foot { margin-top: 160px; padding: 60px 0 50px; border-top: 1px solid var(--line); display: grid; justify-items: center; gap: 18px; text-align: center; }
+    .foot svg { width: 46px; height: 46px; color: var(--sun); }
+    .foot p { margin: 0; font: 400 15px var(--type); color: var(--ink-faint); }
+    .foot b { font: 600 13px var(--head); letter-spacing: .5em; color: var(--ink-dim); }
+    .toast { position: fixed; left: 50%; bottom: 30px; z-index: 90; max-width: calc(100vw - 32px); transform: translate(-50%, 30px) rotate(-1deg); opacity: 0; pointer-events: none;
+      padding: 12px 22px; background: var(--paper); color: #2b261b; font: 700 22px var(--hand); box-shadow: 0 20px 50px rgba(0,0,0,.6); transition: transform .5s cubic-bezier(.2,.9,.3,1.3), opacity .4s; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0) rotate(-1deg); }
+
+    /* ======================= REVELADO ======================= */
+    .rv { opacity: 0; translate: 0 50px; transition: opacity 1.1s ease, translate 1.1s cubic-bezier(.2,.8,.2,1); }
+    .rv.in { opacity: 1; translate: 0 0; }
+    .rv.d1 { transition-delay: .12s; } .rv.d2 { transition-delay: .24s; } .rv.d3 { transition-delay: .36s; }
+
+    @media (max-width: 1000px) {
+      .gen-grid, .radio-grid, .supplies { grid-template-columns: 1fr; }
+      .links, .scroll-cue { display: none; }
     }
-    .grain {
-      position: fixed; inset: -50%; z-index: 2; pointer-events: none; opacity: .07;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-      animation: grain 1.2s steps(6) infinite;
-    }
-    @keyframes grain { 0%{transform:translate(0,0)} 20%{transform:translate(-4%,3%)} 40%{transform:translate(3%,-2%)} 60%{transform:translate(-2%,-4%)} 80%{transform:translate(4%,2%)} 100%{transform:translate(0,0)} }
-    .scroll-progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 60; transform-origin: 0 50%; transform: scaleX(0);
-      background: linear-gradient(90deg, var(--green), var(--gold)); box-shadow: 0 0 14px rgba(240,191,85,.6); }
-
-    /* ---------- Intro ---------- */
-    .boot {
-      position: fixed; inset: 0; z-index: 100; background: #020303; display: grid; place-items: center;
-      transition: opacity .9s ease, visibility .9s;
-    }
-    .boot.done { opacity: 0; visibility: hidden; }
-    .boot-inner { width: min(520px, 86vw); font: 500 13px/1.9 var(--mono); color: var(--green); }
-    .boot-line { opacity: 0; transform: translateY(6px); animation: bootIn .35s forwards; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .boot-line b { color: var(--gold); font-weight: 500; }
-    .boot-bar { margin-top: 16px; height: 2px; background: rgba(125,163,107,.18); overflow: hidden; border-radius: 2px; }
-    .boot-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--gold)); animation: bootBar 1.6s .2s cubic-bezier(.7,0,.2,1) forwards; }
-    @keyframes bootIn { to { opacity: 1; transform: none; } }
-    @keyframes bootBar { to { width: 100%; } }
-
-    /* ---------- Layout ---------- */
-    .container { position: relative; z-index: 3; width: min(1220px, 100% - 40px); margin: 0 auto; padding-bottom: 60px; }
-    .section { margin-top: 110px; }
-    .eyebrow { font: 500 11px var(--mono); letter-spacing: .26em; text-transform: uppercase; color: var(--gold); display: inline-flex; gap: 10px; align-items: center; }
-    .eyebrow::before { content: ""; width: 22px; height: 1px; background: currentColor; opacity: .7; }
-    .section-title { font-size: clamp(28px, 4vw, 46px); line-height: 1.05; margin: 14px 0 10px; letter-spacing: -.02em; }
-    .section-sub { color: var(--muted); max-width: 640px; line-height: 1.6; margin: 0; }
-
-    /* ---------- Barra superior ---------- */
-    .topbar {
-      position: sticky; top: 14px; z-index: 50; margin-top: 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      padding: 12px 14px 12px 18px; border-radius: 18px;
-      background: rgba(8, 13, 12, .55); border: 1px solid var(--line);
-      backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
-      box-shadow: 0 18px 50px rgba(0,0,0,.35);
-    }
-    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; color: var(--gold);
-      background: radial-gradient(circle at 50% 40%, rgba(240,191,85,.25), rgba(240,191,85,.04)); border: 1px solid rgba(240,191,85,.3); }
-    .brand-mark svg { width: 22px; height: 22px; animation: flicker 6s infinite; }
-    .brand-name { font: 400 10px var(--pixel); letter-spacing: .06em; }
-    .brand-sub { display: block; font: 500 10px var(--mono); color: var(--muted); margin-top: 6px; letter-spacing: .08em; }
-    .nav { display: flex; gap: 4px; }
-    .nav a { font: 500 12px var(--mono); color: var(--muted); text-decoration: none; padding: 8px 12px; border-radius: 10px; transition: color .25s, background .25s; letter-spacing: .06em; }
-    .nav a:hover, .nav a.active { color: var(--ink); background: rgba(125,163,107,.12); }
-    .topbar-right { display: flex; align-items: center; gap: 10px; }
-    .pill { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); font: 500 11px var(--mono); letter-spacing: .1em; color: var(--muted); background: rgba(0,0,0,.25); white-space: nowrap; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex: 0 0 auto; position: relative; }
-    .dot.online { background: var(--green-bright); box-shadow: 0 0 12px var(--green-bright); }
-    .dot.busy { background: var(--gold); animation: pulse 1.1s infinite; }
-    .dot.error { background: var(--red); box-shadow: 0 0 12px var(--red); }
-    .dot.online::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid var(--green-bright); animation: ping 1.8s infinite; }
-    @keyframes pulse { 50% { opacity: .35; } }
-    @keyframes ping { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
-    .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.3); color: var(--ink); cursor: pointer; font-size: 17px; display: grid; place-items: center; transition: border-color .25s, transform .25s; }
-    .icon-btn:hover { border-color: rgba(240,191,85,.5); }
-    .icon-btn.spin span { animation: spin .8s linear infinite; display: inline-block; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ---------- Hero ---------- */
-    .hero { min-height: calc(100vh - 90px); display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 40px; padding: 50px 0 30px; }
-    .hero-title { margin: 22px 0 22px; line-height: .95; letter-spacing: -.03em; }
-    .hero-title .l1 { display: block; white-space: nowrap; font-size: clamp(34px, 5.3vw, 84px); font-weight: 700;
-      background: linear-gradient(180deg, #eef7e6 0%, #b6e39a 55%, #4d7a3f 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-      filter: drop-shadow(0 6px 30px rgba(125,163,107,.25)); }
-    .hero-title .l2 { display: block; margin-top: 14px; font: 400 clamp(16px, 2.4vw, 28px) var(--pixel); color: transparent; -webkit-text-stroke: 1px var(--gold); letter-spacing: .04em; }
-    .hero-title .ch { display: inline-block; }
-    .hero-desc { color: #b4c2ad; font-size: 17px; line-height: 1.7; max-width: 560px; margin: 0; }
-    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
-    .tag { font: 500 11px var(--mono); letter-spacing: .1em; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); background: rgba(0,0,0,.25); }
-
-    .scene { position: relative; height: min(560px, 70vh); border-radius: 28px; overflow: hidden; border: 1px solid var(--line);
-      background: linear-gradient(180deg, #0e1716 0%, #131d17 55%, #0b120d 100%); box-shadow: 0 40px 120px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.02);
-      transform-style: preserve-3d; }
-    .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .scene .layer { transition: transform .25s ease-out; will-change: transform; }
-    .scene-caption { position: absolute; left: 18px; right: 18px; bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px;
-      font: 500 10px var(--mono); letter-spacing: .14em; color: var(--muted); pointer-events: none; }
-    .scene-caption strong { display: block; color: var(--ink); font-size: 12px; margin-bottom: 4px; letter-spacing: .08em; }
-    .scene-caption .coords { color: var(--gold); }
-    .scene-scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); mix-blend-mode: overlay; }
-    .scene-hud { position: absolute; top: 16px; left: 18px; right: 18px; display: flex; justify-content: space-between; font: 500 10px var(--mono); letter-spacing: .14em; color: rgba(231,239,226,.55); pointer-events: none; }
-    .scene-hud b { color: var(--state); font-weight: 500; transition: color .6s; }
-    .vine { fill: none; stroke: #3f6a37; stroke-linecap: round; stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: grow 4s cubic-bezier(.3,.7,.2,1) forwards; }
-    @keyframes grow { to { stroke-dashoffset: 0; } }
-    .win { transition: fill .4s; }
-    .scroll-hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); font: 500 10px var(--mono); letter-spacing: .3em; color: var(--dim); display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .scroll-hint i { width: 1px; height: 36px; background: linear-gradient(var(--gold), transparent); animation: drop 2s infinite; transform-origin: top; }
-    @keyframes drop { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
-
-    /* ---------- Botones ---------- */
-    .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 22px; border-radius: 14px; border: 1px solid transparent;
-      font: 600 15px var(--sans); text-decoration: none; cursor: pointer; overflow: hidden; isolation: isolate; transition: transform .2s, box-shadow .3s, border-color .3s, opacity .3s; }
-    .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(160px circle at var(--bx, 50%) var(--by, 50%), rgba(255,255,255,.28), transparent 60%); opacity: 0; transition: opacity .3s; }
-    .btn:hover::before { opacity: 1; }
-    .btn-primary { color: #0b1408; background: linear-gradient(135deg, #c9f0ad, #7da36b); box-shadow: 0 12px 34px rgba(125,163,107,.35); }
-    .btn-gold { color: #1b1203; background: linear-gradient(135deg, #ffd88a, #e3a33c); box-shadow: 0 12px 34px rgba(227,163,60,.3); }
-    .btn-ghost { color: var(--ink); background: rgba(0,0,0,.3); border-color: var(--line); }
-    .btn-ghost:hover { border-color: rgba(240,191,85,.45); }
-    .btn:active { transform: scale(.97); }
-    .btn[disabled] { opacity: .4; cursor: not-allowed; }
-    .ripple { position: absolute; border-radius: 50%; transform: scale(0); background: rgba(255,255,255,.45); animation: ripple .7s ease-out; pointer-events: none; }
-    @keyframes ripple { to { transform: scale(4); opacity: 0; } }
-
-    /* ---------- Paneles ---------- */
-    .panel { position: relative; border-radius: 24px; padding: 28px; background: var(--glass); border: 1px solid var(--line);
-      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 24px 70px rgba(0,0,0,.4); transform-style: preserve-3d; transition: transform .35s ease-out, border-color .4s; }
-    .panel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
-      background: radial-gradient(400px circle at var(--gx, 50%) var(--gy, 0%), rgba(240,191,85,.45), transparent 45%);
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity .4s; }
-    .panel:hover::before { opacity: 1; }
-    .panel h3 { margin: 12px 0 8px; font-size: 22px; }
-    .panel p { color: var(--muted); line-height: 1.6; }
-
-    /* ---------- Control del refugio ---------- */
-    .control { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; margin-top: 34px; }
-    .core-panel { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 34px 28px; overflow: hidden; }
-    .core { position: relative; width: min(340px, 78vw); aspect-ratio: 1; margin: 8px auto 4px; }
-    .core svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-    .core .ticks { transform-origin: 50% 50%; animation: spin 40s linear infinite; }
-    body[data-state="starting"] .core .ticks, body[data-state="stopping"] .core .ticks { animation-duration: 3s; }
-    .core .tick { stroke: rgba(141,156,137,.25); stroke-width: 2; transition: stroke .5s; }
-    .core .tick.lit { stroke: var(--state); filter: drop-shadow(0 0 4px var(--state)); }
-    .core .orbit { fill: none; stroke: var(--state); stroke-width: 1; opacity: .35; stroke-dasharray: 3 9; transform-origin: 50% 50%; animation: spin 18s linear infinite reverse; transition: stroke .6s; }
-    .core .hold-ring { fill: none; stroke: var(--gold); stroke-width: 6; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; filter: drop-shadow(0 0 8px rgba(240,191,85,.8)); }
-    .core-btn { position: absolute; inset: 22%; border-radius: 50%; border: 1px solid rgba(255,255,255,.08); cursor: pointer; color: var(--ink);
-      background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.08), rgba(0,0,0,.55) 70%), #0c1311;
-      box-shadow: 0 0 0 10px rgba(0,0,0,.25), 0 0 60px var(--state-glow), inset 0 0 40px var(--state-glow); transition: box-shadow .6s, transform .2s;
-      display: grid; place-items: center; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none; }
-    .core-btn:hover { transform: scale(1.02); }
-    .core-btn.holding { transform: scale(.96); }
-    .core-btn[disabled] { cursor: wait; }
-    .core-btn svg.power { position: static; width: 46px; height: 46px; stroke: var(--state); filter: drop-shadow(0 0 10px var(--state)); transition: stroke .6s; }
-    .core-label { font: 500 10px var(--mono); letter-spacing: .2em; color: var(--muted); margin-top: 10px; display: block; }
-    .core-state { font: 400 13px var(--pixel); color: var(--state); margin-top: 18px; letter-spacing: .06em; text-shadow: 0 0 18px var(--state-glow); transition: color .6s; min-height: 1.4em; }
-    .core-help { font-size: 13px; color: var(--muted); margin: 12px 0 0; max-width: 340px; }
-    .core-alt { margin-top: 18px; display: flex; gap: 8px; }
-
-    .side { display: grid; gap: 24px; align-content: start; }
-    .pipeline { position: relative; display: grid; gap: 0; }
-    .pstep { position: relative; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; padding: 13px 0; }
-    .pstep + .pstep::before { content: ""; position: absolute; left: 21px; top: -13px; height: 26px; width: 2px; background: rgba(141,156,137,.2); }
-    .pstep.done + .pstep::before, .pstep.active + .pstep::before { background: linear-gradient(var(--state), transparent); }
-    .pnum { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font: 500 13px var(--mono); border: 1px solid var(--line); color: var(--muted); background: rgba(0,0,0,.35); transition: all .5s; }
-    .pstep.done .pnum { color: #0b1408; background: var(--green-bright); border-color: transparent; box-shadow: 0 0 22px rgba(182,227,154,.35); }
-    .pstep.active .pnum { color: #1b1203; background: var(--gold); border-color: transparent; animation: pulse 1.2s infinite; }
-    .pstep small { display: block; font: 500 10px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
-    .pstep strong { display: block; margin-top: 3px; font-size: 15px; }
-    .pstep .ptime { font: 500 11px var(--mono); color: var(--dim); }
-
-    .addr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
-    .addr { border-radius: 18px; padding: 18px; border: 1px solid var(--line); background: rgba(0,0,0,.3); position: relative; overflow: hidden; }
-    .addr.fixed { border-color: rgba(240,191,85,.35); background: linear-gradient(160deg, rgba(240,191,85,.1), rgba(0,0,0,.3)); }
-    .addr-label { display: flex; justify-content: space-between; font: 500 10px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-    .addr-label .badge { color: #1b1203; background: var(--gold); padding: 2px 7px; border-radius: 6px; letter-spacing: .1em; }
-    .addr-value { font: 500 clamp(15px, 1.7vw, 19px) var(--mono); margin: 12px 0 6px; word-break: break-all; color: var(--ink); min-height: 1.4em; }
-    .addr.fixed .addr-value { color: var(--gold); }
-    .addr-hint { font-size: 12px; color: var(--dim); line-height: 1.5; min-height: 3em; }
-    .copy { margin-top: 12px; width: 100%; padding: 10px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--ink); font: 500 12px var(--mono); letter-spacing: .08em; cursor: pointer; transition: border-color .25s, background .25s; }
-    .copy:hover:not([disabled]) { border-color: rgba(240,191,85,.5); background: rgba(240,191,85,.06); }
-    .copy[disabled] { opacity: .4; cursor: not-allowed; }
-    .copy.ok { border-color: var(--green-bright); color: var(--green-bright); }
-
-    /* ---------- Guía ---------- */
-    .guide { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 34px; position: relative; }
-    .guide-line { position: absolute; top: 58px; left: 8%; right: 8%; height: 2px; background: rgba(141,156,137,.15); z-index: -1; overflow: hidden; border-radius: 2px; }
-    .guide-line i { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--gold), transparent); width: 30%; animation: travel 3.5s linear infinite; }
-    @keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(430%); } }
-    .step-badge { width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; font: 400 14px var(--pixel); color: var(--gold);
-      border: 1px solid rgba(240,191,85,.35); background: radial-gradient(circle at 50% 30%, rgba(240,191,85,.18), rgba(0,0,0,.5)); box-shadow: 0 0 30px rgba(240,191,85,.12); }
-    .file-chip { display: inline-flex; gap: 8px; align-items: center; margin: 6px 0 18px; font: 500 11px var(--mono); letter-spacing: .08em; color: var(--muted); padding: 8px 11px; border-radius: 10px; border: 1px dashed var(--line); }
-    .list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 9px; counter-reset: s; }
-    .list li { counter-increment: s; display: flex; gap: 12px; align-items: baseline; color: #b9c6b3; font-size: 14px; line-height: 1.5; }
-    .list li::before { content: counter(s, decimal-leading-zero); font: 500 11px var(--mono); color: var(--gold); flex: 0 0 auto; }
-    .list strong { color: var(--ink); }
-    .quote { margin: 60px auto 0; text-align: center; font: 400 clamp(11px, 1.6vw, 15px) var(--pixel); color: var(--gold); letter-spacing: .08em; line-height: 2; max-width: 820px; text-shadow: 0 0 24px rgba(240,191,85,.35); }
-
-    /* ---------- Telemetría ---------- */
-    .telemetry { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 22px; margin-top: 34px; }
-    .radar-wrap { position: relative; aspect-ratio: 1; width: 100%; max-width: 320px; margin: 10px auto 0; }
-    #radar { width: 100%; height: 100%; display: block; }
-    .specs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
-    .spec { border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.3); padding: 14px; }
-    .spec small { display: block; font: 500 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
-    .spec strong { display: block; margin-top: 7px; font: 500 13px var(--mono); color: var(--ink); word-break: break-all; }
-    .console { margin-top: 16px; height: 300px; overflow: auto; border-radius: 16px; padding: 14px; background: #030605; border: 1px solid var(--line);
-      font: 400 12px/1.75 var(--mono); color: #9fb59a; scrollbar-width: thin; scrollbar-color: #2c3a2e transparent; }
-    .console .ln { opacity: 0; animation: bootIn .3s forwards; }
-    .console .t { color: var(--dim); }
-    .console .ok { color: var(--green-bright); }
-    .console .warn { color: var(--gold); }
-    .console .err { color: var(--red); }
-    .console .caret::after { content: "▍"; animation: pulse 1s steps(1) infinite; color: var(--gold); }
-    .console-foot { margin-top: 10px; font: 500 10px var(--mono); letter-spacing: .14em; color: var(--dim); }
-    .lights { display: flex; gap: 6px; }
-    .lights i { width: 10px; height: 10px; border-radius: 50%; background: #2a3a2d; }
-    .lights i:nth-child(1) { background: var(--red); } .lights i:nth-child(2) { background: var(--gold); } .lights i:nth-child(3) { background: var(--green-bright); }
-    .row-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-
-    /* ---------- Footer, toast ---------- */
-    .footer { margin-top: 110px; padding-top: 26px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font: 500 11px var(--mono); letter-spacing: .12em; color: var(--dim); }
-    .footer strong { color: var(--muted); font-weight: 500; }
-    .toast { position: fixed; left: 50%; bottom: 26px; z-index: 90; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
-      padding: 14px 20px; border-radius: 14px; background: rgba(12,20,17,.92); border: 1px solid rgba(240,191,85,.4); color: var(--ink); font: 500 13px var(--sans);
-      box-shadow: 0 20px 60px rgba(0,0,0,.6); transition: transform .45s cubic-bezier(.2,.9,.3,1.3), opacity .35s; max-width: calc(100vw - 32px); }
-    .toast.show { transform: translate(-50%, 0); opacity: 1; }
-
-    /* ---------- Revelado al hacer scroll ---------- */
-    .reveal { opacity: 0; transform: translateY(40px); filter: blur(6px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1), filter .9s; }
-    .reveal.in { opacity: 1; transform: none; filter: none; }
-    .reveal[data-delay="1"] { transition-delay: .12s; } .reveal[data-delay="2"] { transition-delay: .24s; } .reveal[data-delay="3"] { transition-delay: .36s; }
-    @keyframes flicker { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .3; } 94% { opacity: 1; } 96% { opacity: .5; } }
-
-    /* ---------- Responsive ---------- */
-    @media (max-width: 1020px) {
-      .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 40px; }
-      .scene { height: 420px; }
-      .control, .telemetry { grid-template-columns: 1fr; }
-      .guide { grid-template-columns: 1fr; }
-      .guide-line { display: none; }
-      .nav { display: none; }
-    }
-    @media (max-width: 640px) {
-      .container { width: calc(100% - 24px); }
-      .topbar { top: 8px; padding: 10px 10px 10px 12px; }
-      .brand-sub, .pill.region { display: none; }
-      .addr-grid, .specs { grid-template-columns: 1fr; }
-      .section { margin-top: 80px; }
-      .panel { padding: 22px; }
-      .flashlight { display: none; }
-      .scroll-hint { display: none; }
+    @media (max-width: 600px) {
+      body { font-size: 16px; }
+      .wrap, .bar-in, .hero-copy { width: calc(100% - 28px); }
+      .mark small, .signal span { display: none; }
+      .plate { padding: 30px 20px; }
+      .section { padding-top: 100px; }
+      .hero-copy { padding-bottom: 80px; }
+      .torch { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-      .reveal { opacity: 1; transform: none; filter: none; }
-      .flashlight { display: none; }
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; transition-delay: 0s !important; }
+      .rv { opacity: 1; translate: none; }
+      .torch { display: none; }
     }
   </style>
 </head>
 <body data-state="checking">
-  <div class="boot" id="boot" aria-hidden="true">
-    <div class="boot-inner" id="bootLines"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- Emblema original: una luciérnaga dentro de un círculo -->
+      <symbol id="firefly" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>
+        <path d="M32 18c3 0 5 3 5 7s-2 6-5 6-5-2-5-6 2-7 5-7z" fill="currentColor"/>
+        <path d="M32 31c4 0 6 4 6 9s-3 9-6 9-6-4-6-9 2-9 6-9z" fill="currentColor" opacity=".85"/>
+        <path d="M28 25c-6-6-13-6-15-2 3 4 9 5 14 4M36 25c6-6 13-6 15-2-3 4-9 5-14 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M30 18l-4-6M34 18l4-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="32" cy="44" r="4" fill="#fff3c9"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="intro" id="intro">
+    <div class="intro-beam"></div>
+    <div class="intro-text">
+      <div class="intro-motto">Cuando estés perdido en la oscuridad,<br><span>busca la luz.</span></div>
+      <div class="intro-sub">Zona de cuarentena · Refugio La Purga</div>
+    </div>
+    <div class="intro-skip">Toca para entrar</div>
   </div>
-  <div class="bg-gradient" aria-hidden="true"></div>
-  <canvas id="fx" aria-hidden="true"></canvas>
-  <div class="flashlight" aria-hidden="true"></div>
+
+  <div class="sky" aria-hidden="true"></div>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="torch" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  <div class="progress" id="progress" aria-hidden="true"></div>
 
-  <main class="container">
-    <header class="topbar">
-      <a class="brand" href="#inicio" aria-label="The Last of Us La Purga, inicio">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 3v4M16 25v4M3 16h4M25 16h4"/><circle cx="16" cy="16" r="6"/><path d="M16 12c1.6 1.4 1.6 6.6 0 8M16 12c-1.6 1.4-1.6 6.6 0 8"/>
-          </svg>
-        </span>
-        <span>
-          <span class="brand-name">THE LAST OF US <span style="color:var(--gold)">//</span></span>
-          <span class="brand-sub">Protocolo Cordyceps · Zona de cuarentena</span>
-        </span>
+  <header class="bar" id="bar">
+    <div class="bar-in">
+      <a class="mark" href="#inicio" aria-label="La Purga, inicio">
+        <svg aria-hidden="true"><use href="#firefly"/></svg>
+        <span><b>La Purga</b><small>Refugio de las Luciérnagas</small></span>
       </a>
-      <nav class="nav" aria-label="Secciones">
-        <a href="#servidor">Refugio</a>
-        <a href="#instalacion">Preparación</a>
-        <a href="#estado">Telemetría</a>
+      <nav class="links" aria-label="Secciones">
+        <a href="#generador">Generador</a>
+        <a href="#suministros">Suministros</a>
+        <a href="#radio">Radio</a>
       </nav>
-      <div class="topbar-right">
-        <span class="pill region">◈ AWS · us-east-2</span>
-        <span class="pill" title="Conexión con el servicio de control AWS"><span class="dot busy" id="awsDot"></span><span id="awsStatusText">CONECTANDO</span></span>
-        <button class="icon-btn" id="syncBtn" type="button" aria-label="Actualizar estado" title="Actualizar estado"><span>↻</span></button>
+      <div style="display:flex;align-items:center;gap:16px">
+        <div class="signal" id="signal" data-level="2" title="Señal de radio del refugio"><div class="bars"><i></i><i></i><i></i><i></i></div><span id="signalText">Sintonizando</span></div>
+        <button class="refresh" id="syncBtn" type="button" aria-label="Volver a sintonizar" title="Volver a sintonizar"><span>↻</span></button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- ===================== HERO ===================== -->
-    <section class="hero" id="inicio">
-      <div>
-        <span class="eyebrow">Red de las Luciérnagas // Frecuencia activa</span>
-        <h1 class="hero-title">
-          <span class="l1" data-scramble>THE LAST OF US</span>
-          <span class="l2" data-scramble>// LA PURGA</span>
-        </h1>
-        <p class="hero-desc">Cuando estés perdido en la oscuridad, busca la luz. El Cordyceps arrasó las ciudades. Reúne suministros, evita a los infectados y activa el último refugio operativo.</p>
-        <div class="hero-cta">
-          <a class="btn btn-primary magnetic" href="#servidor">⚡ Activar el refugio</a>
-          <a class="btn btn-ghost magnetic" href="#instalacion">↓ Preparar suministros</a>
-        </div>
-        <div class="tags">
-          <span class="tag">☣ ESPORAS CORDYCEPS</span>
-          <span class="tag">✦ RED LUCIÉRNAGAS · AWS</span>
-          <span class="tag">⚒ JAVA / FORGE 1.20.1</span>
-        </div>
+  <!-- ============================ INICIO ============================ -->
+  <section class="hero" id="inicio">
+    <div class="hero-scene" id="scene" aria-hidden="true">
+      <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#fff1cc" stop-opacity=".95"/>
+            <stop offset=".18" stop-color="#f3c87a" stop-opacity=".55"/>
+            <stop offset=".5" stop-color="#e9b55f" stop-opacity=".12"/>
+            <stop offset="1" stop-color="#e9b55f" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e9b55f" stop-opacity="0"/>
+            <stop offset="1" stop-color="#b9a26a" stop-opacity=".22"/>
+          </linearGradient>
+          <linearGradient id="earth" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1b2116"/><stop offset="1" stop-color="#0a0c09"/>
+          </linearGradient>
+        </defs>
+        <g class="layer" data-depth="6"><circle cx="1240" cy="250" r="420" fill="url(#sunGlow)"/><circle cx="1240" cy="250" r="70" fill="#fff3d6" opacity=".9"/></g>
+        <g class="layer" data-depth="10" id="birds"></g>
+        <g class="layer" data-depth="14" id="far"></g>
+        <rect x="0" y="420" width="1600" height="580" fill="url(#haze)"/>
+        <g class="layer" data-depth="24" id="mid"></g>
+        <g class="layer" data-depth="40" id="near"></g>
+        <g class="layer" data-depth="60" id="ground"><path d="M-100 930 C 200 900, 420 925, 700 912 S 1200 896, 1700 918 L 1700 1100 L -100 1100 Z" fill="url(#earth)"/></g>
+      </svg>
+      <canvas id="rays"></canvas>
+    </div>
+    <div class="hero-fade"></div>
+    <div class="hero-copy">
+      <h1 class="title" id="title">
+        <span class="t1"><span class="w"><span>The</span></span> <span class="w"><span>Last</span></span> <span class="w"><span>of</span></span> <span class="w"><span>Us</span></span></span>
+        <span class="t2">La Purga</span>
+      </h1>
+      <p class="motto">Las ciudades cayeron hace años. La naturaleza las reclamó y el hongo se llevó al resto. Aquí todavía hay luz: un refugio, un generador y la promesa de llegar a mañana.</p>
+      <div class="cta">
+        <a class="btn btn-sun" href="#generador"><span>Arrancar el generador</span><span class="arrow">→</span></a>
+        <a class="btn btn-line" href="#suministros"><span>Reunir suministros</span></a>
       </div>
+    </div>
+    <div class="scroll-cue" aria-hidden="true"><i></i>Desciende</div>
+  </section>
 
-      <div class="scene" id="scene" aria-label="Ciudad en ruinas reclamada por la naturaleza">
-        <svg id="sceneSvg" viewBox="0 0 600 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          <defs>
-            <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#fff3cf" stop-opacity=".9"/>
-              <stop offset="35%" stop-color="#f0bf55" stop-opacity=".25"/>
-              <stop offset="100%" stop-color="#f0bf55" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#9fb59a" stop-opacity="0"/>
-              <stop offset="100%" stop-color="#9fb59a" stop-opacity=".18"/>
-            </linearGradient>
-            <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#16241a"/>
-              <stop offset="100%" stop-color="#070c08"/>
-            </linearGradient>
-            <filter id="soft"><feGaussianBlur stdDeviation="1.4"/></filter>
-          </defs>
-          <g class="layer" data-depth="4" id="skyLayer">
-            <circle cx="470" cy="120" r="130" fill="url(#moonGlow)"/>
-            <circle cx="470" cy="120" r="34" fill="#f6e2b0" opacity=".92"/>
-            <circle cx="458" cy="112" r="6" fill="#e3cf9a" opacity=".6"/><circle cx="482" cy="130" r="4" fill="#e3cf9a" opacity=".5"/>
-          </g>
-          <g class="layer" data-depth="8" id="farLayer"></g>
-          <rect x="0" y="300" width="600" height="260" fill="url(#fog)"/>
-          <g class="layer" data-depth="16" id="midLayer"></g>
-          <g class="layer" data-depth="28" id="nearLayer"></g>
-          <g class="layer" data-depth="36" id="groundLayer">
-            <path d="M-40 520 C 80 500, 160 515, 260 505 S 460 498, 640 512 L 640 600 L -40 600 Z" fill="url(#ground)"/>
-          </g>
-        </svg>
-        <canvas id="sceneFx" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
-        <div class="scene-scan"></div>
-        <div class="scene-hud"><span>SEC-07 // CUARENTENA</span><span>REFUGIO: <b id="hudState">…</b></span></div>
-        <div class="scene-caption">
-          <div><strong>Sector 07 // Zona de Cuarentena</strong>ESPORAS DETECTADAS · SUPERVIVENCIA</div>
-          <span class="coords" id="coords">40.4406° N · 79.9959° W</span>
-        </div>
+  <main class="wrap">
+    <!-- ============================ GENERADOR ============================ -->
+    <section class="section" id="generador">
+      <div class="rv">
+        <span class="kicker">El refugio</span>
+        <h2 class="h2">El generador</h2>
+        <p class="lead">Sin electricidad no hay refugio. Mantén la palanca hasta que el generador arranque y los demás supervivientes podrán cruzar el perímetro.</p>
       </div>
-    </section>
-
-    <!-- ===================== CONTROL ===================== -->
-    <section class="section" id="servidor">
-      <div class="reveal">
-        <span class="eyebrow">Control del refugio</span>
-        <h2 class="section-title">Terminal de la Zona</h2>
-        <p class="section-sub">Mantén presionado el núcleo para encender o apagar el servidor. Coordina la entrada de tu grupo antes de que caiga la noche.</p>
-      </div>
-
-      <div class="control">
-        <article class="panel core-panel tilt reveal" data-delay="1">
-          <div class="core" id="core">
-            <svg viewBox="0 0 200 200" aria-hidden="true">
-              <g class="ticks" id="ticks"></g>
-              <circle class="orbit" cx="100" cy="100" r="80"/>
-              <circle class="hold-ring" id="holdRing" cx="100" cy="100" r="72" stroke-dasharray="452.4" stroke-dashoffset="452.4"/>
+      <div class="gen-grid">
+        <article class="plate rv d1" id="plate">
+          <i class="rivet tl"></i><i class="rivet tr"></i><i class="rivet bl"></i><i class="rivet br"></i>
+          <div class="plate-label"><span>Generador Nº 7</span><span>Estado · <b id="plateState">—</b></span></div>
+          <div class="gauge">
+            <svg viewBox="0 0 400 250" aria-hidden="true">
+              <path d="M40 220 A160 160 0 0 1 360 220" fill="none" stroke="rgba(228,220,200,.08)" stroke-width="22"/>
+              <path id="arcGlow" class="arc-glow" d="M40 220 A160 160 0 0 1 360 220" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="503" stroke-dashoffset="503"/>
+              <path class="zone-red" d="M327 126 A160 160 0 0 1 360 220" fill="none" stroke-width="6" opacity=".7"/>
+              <g id="gaugeTicks"></g>
+              <text x="40" y="246" text-anchor="middle">0</text>
+              <text x="200" y="48" text-anchor="middle">CARGA</text>
+              <text x="360" y="246" text-anchor="middle">MÁX</text>
+              <g id="needle">
+                <path d="M200 220 L196 214 L200 80 L204 214 Z" fill="#e8dfc8"/>
+                <path d="M200 220 L200 236" stroke="#e8dfc8" stroke-width="4"/>
+              </g>
+              <circle cx="200" cy="220" r="14" fill="#2c2a24" stroke="#8c8574" stroke-width="2"/>
+              <circle class="lamp" cx="200" cy="220" r="5"/>
             </svg>
-            <button class="core-btn" id="coreBtn" type="button" aria-label="Mantén presionado para encender o apagar el servidor" disabled>
-              <span>
-                <svg class="power" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
-                <span class="core-label" id="coreLabel">CONSULTANDO</span>
-              </span>
-            </button>
           </div>
-          <div class="core-state" id="mcStatusLabel">Consultando…</div>
-          <p class="core-help" id="coreHelp">Sincronizando con AWS…</p>
-          <div class="core-alt">
-            <button class="btn btn-primary" id="startMcBtn" type="button" disabled>⚡ Encender</button>
-            <button class="btn btn-ghost" id="stopMcBtn" type="button" disabled>■ Apagar</button>
+          <div class="status-big" id="statusBig">Escuchando…</div>
+          <div class="lever">
+            <button class="hold" id="holdBtn" type="button" disabled aria-label="Mantén presionado para arrancar o detener el generador">
+              <span class="fill" id="holdFill"></span>
+              <span class="txt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg><span id="holdText">Escuchando la radio…</span></span>
+            </button>
+            <div class="hold-help" id="holdHelp">Buscando la señal del refugio…</div>
           </div>
         </article>
 
-        <div class="side">
-          <article class="panel tilt reveal" data-delay="2">
-            <span class="eyebrow">Secuencia de arranque</span>
-            <div class="pipeline" style="margin-top:14px">
-              <div class="pstep" id="step1"><div class="pnum">01</div><div><small>Nodo cloud</small><strong id="step1Text">Consultando…</strong></div><span class="ptime" id="step1Time"></span></div>
-              <div class="pstep" id="step2"><div class="pnum">02</div><div><small>IPv4 pública</small><strong id="step2Text">En espera</strong></div><span class="ptime" id="step2Time"></span></div>
-              <div class="pstep" id="step3"><div class="pnum">03</div><div><small>Motor del mundo</small><strong id="step3Text">En reposo</strong></div><span class="ptime" id="step3Time"></span></div>
-              <div class="pstep" id="step4"><div class="pnum">04</div><div><small>Multijugador</small><strong id="step4Text">Offline</strong></div><span class="ptime" id="step4Time"></span></div>
-            </div>
+        <div class="journal">
+          <article class="plate rv d2">
+            <i class="rivet tl"></i><i class="rivet tr"></i><i class="rivet bl"></i><i class="rivet br"></i>
+            <div class="plate-label"><span>Secuencia de arranque</span></div>
+            <ol class="steps">
+              <li id="s1"><i class="bulb"></i><div><small>Combustible</small><strong id="s1t">Revisando…</strong></div><time id="s1h"></time></li>
+              <li id="s2"><i class="bulb"></i><div><small>Motor</small><strong id="s2t">Detenido</strong></div><time id="s2h"></time></li>
+              <li id="s3"><i class="bulb"></i><div><small>Luces del refugio</small><strong id="s3t">Apagadas</strong></div><time id="s3h"></time></li>
+              <li id="s4"><i class="bulb"></i><div><small>Puertas</small><strong id="s4t">Selladas</strong></div><time id="s4h"></time></li>
+            </ol>
           </article>
-
-          <article class="panel tilt reveal" data-delay="3">
-            <span class="eyebrow">Frecuencia de acceso</span>
-            <h3>Tu puerta al refugio</h3>
-            <p style="margin:0">Entra siempre con el dominio fijo: se actualiza solo con la IP nueva cada vez que el servidor enciende.</p>
-            <div class="addr-grid">
-              <div class="addr fixed">
-                <div class="addr-label"><span>IP para jugar</span><span class="badge">FIJA</span></div>
-                <div class="addr-value" id="fixedDomain">mythos.purga.tech</div>
-                <div class="addr-hint">La misma dirección cada vez que se enciende el servidor.</div>
-                <button class="copy" id="copyDomainBtn" type="button">▣ Copiar dirección</button>
-              </div>
-              <div class="addr">
-                <div class="addr-label"><span>IPv4 de la VM</span><span>AWS / EC2</span></div>
-                <div class="addr-value" id="mcIpDisplay">Esperando VM…</div>
-                <div class="addr-hint" id="mcIpHint">Aparecerá cuando AWS la informe.</div>
-                <button class="copy" id="copyIpBtn" type="button" disabled>▣ Copiar IPv4</button>
-              </div>
-            </div>
+          <article class="note rv d3">
+            <span class="stain"></span>
+            <h4>Para quien encuentre esto:</h4>
+            <p>Si ves luz en el refugio, ven. Usa siempre esta dirección, nunca cambia:</p>
+            <span class="addr" id="fixedDomain">mythos.purga.tech</span>
+            <p>No vengas solo. Y no hagas ruido.</p>
+            <button class="copy" id="copyDomainBtn" type="button">Copiar la dirección</button>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- ===================== PREPARACIÓN ===================== -->
-    <section class="section" id="instalacion">
-      <div class="reveal">
-        <span class="eyebrow">Protocolo de despliegue</span>
-        <h2 class="section-title">Prepara tus suministros</h2>
-        <p class="section-sub">Tres pasos para cruzar el perímetro: el cliente autorizado, los suministros y la frecuencia del refugio.</p>
+    <!-- ============================ SUMINISTROS ============================ -->
+    <section class="section" id="suministros">
+      <div class="rv">
+        <span class="kicker">Antes de salir</span>
+        <h2 class="h2">Suministros</h2>
+        <p class="lead">Nadie cruza la zona con las manos vacías. Reúne lo necesario, revisa tu equipo y sigue la ruta.</p>
       </div>
-      <div class="guide">
-        <div class="guide-line" aria-hidden="true"><i></i></div>
-        <article class="panel tilt reveal" data-delay="1">
-          <div class="step-badge">01</div>
-          <h3>Instalar Forge</h3>
-          <p style="margin:0">El cliente autorizado es Minecraft Forge 1.20.1 — 47.4.28.</p>
-          <div class="file-chip">▣ forge-1.20.1-47.4.28 · ARCHIVO RECUPERADO</div><br>
-          <a class="btn btn-gold magnetic" href="https://www.mediafire.com/file/64mibok4al25c5h/forge-1.20.1-47.4.28-installer.jar/file" target="_blank" rel="noopener noreferrer">↓ Descargar Forge</a>
-          <ol class="list">
-            <li>Descarga Forge.</li>
-            <li>Ejecuta el instalador.</li>
-            <li>Selecciona <strong>Install Client</strong>.</li>
-            <li>Espera la instalación.</li>
-            <li>Inicia Minecraft con <strong>Forge 1.20.1</strong>.</li>
-          </ol>
+      <div class="supplies">
+        <article class="card rv d1 tilt">
+          <span class="num">01</span>
+          <svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 18h32v22H8z"/><path d="M16 18v-6h16v6"/><path d="M8 26h32"/><path d="M22 26v4h4v-4"/></svg>
+          <h3>El equipo</h3>
+          <p>La herramienta que abre el paso: Forge 1.20.1, versión 47.4.28.</p>
+          <span class="item">forge-1.20.1-47.4.28</span><br>
+          <a class="btn btn-sun" href="https://www.mediafire.com/file/64mibok4al25c5h/forge-1.20.1-47.4.28-installer.jar/file" target="_blank" rel="noopener noreferrer"><span>Recoger</span><span class="arrow">↓</span></a>
+          <ul class="checklist">
+            <li>Descarga el instalador.</li>
+            <li>Ábrelo y elige «Install Client».</li>
+            <li>Espera a que termine.</li>
+            <li>Abre el juego con Forge 1.20.1.</li>
+          </ul>
         </article>
-        <article class="panel tilt reveal" data-delay="2">
-          <div class="step-badge">02</div>
-          <h3>Suministros y mods</h3>
-          <p style="margin:0">[ CLASIFICACIÓN: SUPERVIVENCIA ] · [ ESTADO: DISPONIBLE ]</p>
-          <div class="file-chip">▣ mods.rar · PAQUETE ACTUALIZADO</div><br>
-          <a class="btn btn-gold magnetic" id="downloadModBtn" href="https://www.mediafire.com/file/41vra1hiidvpmog/mods.rar/file" target="_blank" rel="noopener noreferrer">↓ Descargar mods</a>
-          <ol class="list">
-            <li>Descarga <code>mods.rar</code> y extrae su contenido.</li>
-            <li>Copia los mods a <code>.minecraft/mods</code>.</li>
-            <li>Abre Minecraft con <strong>Forge 1.20.1</strong>.</li>
-          </ol>
-          <button class="copy" id="copyModLinkBtn" type="button">▣ Copiar enlace de descarga</button>
+        <article class="card rv d2 tilt">
+          <span class="num">02</span>
+          <svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 10h20l4 8v22H10V18z"/><path d="M10 18h28"/><path d="M20 26h8"/><path d="M24 10v8"/></svg>
+          <h3>La mochila</h3>
+          <p>Todo lo que vas a necesitar ahí fuera, en un solo paquete.</p>
+          <span class="item">mods.rar</span><br>
+          <a class="btn btn-sun" id="downloadModBtn" href="https://www.mediafire.com/file/41vra1hiidvpmog/mods.rar/file" target="_blank" rel="noopener noreferrer"><span>Recoger</span><span class="arrow">↓</span></a>
+          <ul class="checklist">
+            <li>Descarga la mochila y ábrela.</li>
+            <li>Guarda todo en la carpeta «mods».</li>
+            <li>Abre el juego con Forge 1.20.1.</li>
+          </ul>
+          <button class="small-btn" id="copyModLinkBtn" type="button">Copiar el enlace para tu grupo</button>
         </article>
-        <article class="panel tilt reveal" data-delay="3">
-          <div class="step-badge">03</div>
-          <h3>Sobrevive</h3>
-          <p style="margin:0">Agrega la IP del refugio y conéctate con tu grupo.</p>
-          <div class="file-chip">◈ mythos.purga.tech</div><br>
-          <a class="btn btn-ghost magnetic" href="#servidor">⚡ Ir al refugio</a>
-          <ol class="list">
-            <li>Abre Minecraft.</li>
-            <li>Selecciona <strong>Forge 1.20.1</strong>.</li>
-            <li>Agrega la IP <strong>mythos.purga.tech</strong>.</li>
-            <li>Conéctate.</li>
-            <li><strong style="color:var(--gold)">Sobrevive.</strong></li>
-          </ol>
+        <article class="card rv d3 tilt">
+          <span class="num">03</span>
+          <svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="16"/><path d="M24 12l4 12-4 12-4-12z"/><circle cx="24" cy="24" r="2"/></svg>
+          <h3>La ruta</h3>
+          <p>Sigue la dirección de la nota y llega al refugio con tu grupo.</p>
+          <span class="item">mythos.purga.tech</span><br>
+          <a class="btn btn-line" href="#generador"><span>Ir al refugio</span><span class="arrow">→</span></a>
+          <ul class="checklist">
+            <li>Abre el juego con Forge.</li>
+            <li>Agrega la dirección del refugio.</li>
+            <li>Entra con tu grupo.</li>
+            <li>Sobrevive.</li>
+          </ul>
         </article>
       </div>
-      <p class="quote reveal" data-scramble-on-view>CUANDO ESTÉS PERDIDO EN LA OSCURIDAD, BUSCA LA LUZ.</p>
+      <div class="quote" id="quote">
+        <p>Cuando estés perdido en la oscuridad, <span class="lit">busca la luz.</span></p>
+        <cite>— Las Luciérnagas</cite>
+      </div>
     </section>
 
-    <!-- ===================== TELEMETRÍA ===================== -->
-    <section class="section" id="estado">
-      <div class="reveal">
-        <span class="eyebrow">Infraestructura cloud</span>
-        <h2 class="section-title">Telemetría del nodo</h2>
-        <p class="section-sub">El servidor se apaga solo tras 15 minutos sin supervivientes. Si alguien lo está configurando con agentes de IA, espera a que terminen y luego se apaga.</p>
+    <!-- ============================ RADIO ============================ -->
+    <section class="section" id="radio">
+      <div class="rv">
+        <span class="kicker">Frecuencia del refugio</span>
+        <h2 class="h2">Radio</h2>
+        <p class="lead">Lo que se oye en la frecuencia y las reglas de la casa. Léelas antes de entrar.</p>
       </div>
-      <div class="telemetry">
-        <article class="panel tilt reveal" data-delay="1">
-          <span class="eyebrow">Radar de señal</span>
-          <div class="radar-wrap"><canvas id="radar"></canvas></div>
-        </article>
-        <article class="panel tilt reveal" data-delay="2">
-          <span class="eyebrow">El nodo de La Purga</span>
-          <div class="specs">
-            <div class="spec"><small>Nodo</small><strong>spokcillo</strong></div>
-            <div class="spec"><small>Instancia</small><strong>m7i-flex.large</strong></div>
-            <div class="spec"><small>Región</small><strong>us-east-2</strong></div>
-            <div class="spec"><small>Memoria</small><strong>8 GB</strong></div>
-            <div class="spec"><small>Auto-apagado</small><strong>15 min vacío</strong></div>
-            <div class="spec"><small>Agentes IA</small><strong>Espera a que terminen</strong></div>
+      <div class="radio-grid">
+        <div class="rules">
+          <div class="rule rv d1">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="16"/><path d="M24 14v10l7 5"/></svg>
+            <div><h4>El combustible se agota</h4><p>Si nadie queda dentro, el generador se apaga solo a los 15 minutos para no desperdiciar nada.</p></div>
           </div>
-        </article>
-        <article class="panel tilt reveal" data-delay="3">
-          <div class="row-between"><span class="eyebrow">Registro de transmisiones</span><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div></div>
-          <div class="console" id="consoleBox" role="log" aria-live="polite"></div>
-          <div class="console-foot" id="lastSyncText">ÚLTIMA SINCRONIZACIÓN: PENDIENTE</div>
-        </article>
+          <div class="rule rv d2">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 38l8-8M30 10l8 8-14 14-8-8z"/><path d="M26 14l8 8"/></svg>
+            <div><h4>Si alguien está reparando</h4><p>Mientras se trabaja en el refugio, la luz se mantiene. Cuando terminan, vuelve a correr la regla de los 15 minutos.</p></div>
+          </div>
+          <div class="rule rv d3">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M24 6v6M24 36v6M6 24h6M36 24h6"/><circle cx="24" cy="24" r="8"/></svg>
+            <div><h4>Arranca en unos minutos</h4><p>Desde que alguien tira de la palanca, las puertas se abren en unos 3 minutos. Ten paciencia.</p></div>
+          </div>
+        </div>
+        <div class="log rv d2">
+          <div class="log-title">DIARIO DEL REFUGIO</div>
+          <div class="log-lines" id="logBox" role="log" aria-live="polite"></div>
+          <div class="log-foot" id="lastSync">Última escucha: —</div>
+        </div>
       </div>
     </section>
 
-    <footer class="footer">
-      <span><strong>THE LAST OF US // LA PURGA</strong> · Sobrevive a la infección.</span>
-      <span>SERVIDOR MINECRAFT · <strong>mythos.purga.tech</strong></span>
+    <footer class="foot">
+      <svg aria-hidden="true"><use href="#firefly"/></svg>
+      <b>LA PURGA</b>
+      <p>Cuando estés perdido en la oscuridad, busca la luz.</p>
     </footer>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -558,26 +533,28 @@
   <script>
   (() => {
     "use strict";
-    // ================== Contrato del backend ==================
+    // ================= Conexión con el refugio =================
     const LAMBDA_URL = "https://77afljbzslil52vapd2xytpqte0ejcpo.lambda-url.us-east-2.on.aws/";
     const MODPACK_URL = "https://www.mediafire.com/file/41vra1hiidvpmog/mods.rar/file";
     const FIXED_DOMAIN = "mythos.purga.tech";
-    const HOLD_MS = 1300;
+    const HOLD_MS = 1400;
     const DEMO = new URLSearchParams(location.search).has("demo");
     const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const FINE_POINTER = matchMedia("(pointer: fine)").matches;
+    const FINE = matchMedia("(pointer: fine)").matches;
 
-    const $ = (id) => document.getElementById(id);
-    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const $ = id => document.getElementById(id);
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const lerp = (a, b, t) => a + (b - a) * t;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const hhmm = () => new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
-    const state = { mc: "checking", mcIp: null, syncInFlight: false, pollInFlight: false, actionInFlight: false, lastSync: null, stepTimes: {} };
+    const S = { mc: "checking", syncing: false, polling: false, acting: false, stamps: {} };
 
-    // ================== Modo demo (para probar sin AWS: ?demo) ==================
+    // Modo simulación (?demo): no toca el refugio real
     const demo = { s: "off", t: 0 };
-    async function demoFetch(method, body) {
-      await sleep(350);
+    async function demoApi(method, body) {
+      await sleep(400);
       const now = Date.now();
       if (demo.s === "starting" && now - demo.t > 9000) demo.s = "on";
       if (demo.s === "stopping" && now - demo.t > 7000) demo.s = "off";
@@ -586,581 +563,444 @@
         if (a === "start_mc" && demo.s === "off") { demo.s = "starting"; demo.t = now; }
         if (a === "stop_mc" && demo.s === "on") { demo.s = "stopping"; demo.t = now; }
       }
-      return { uiState: demo.s, ip: demo.s === "on" || demo.s === "starting" ? "3.15.10.81" : null };
+      return { uiState: demo.s };
     }
     async function api(method, body) {
-      if (DEMO) return demoFetch(method, body);
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), method === "GET" ? 10000 : 15000);
+      if (DEMO) return demoApi(method, body);
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), method === "GET" ? 10000 : 15000);
       try {
-        const opts = { method, cache: "no-store", signal: controller.signal };
-        if (body) { opts.headers = { "Content-Type": "application/json" }; opts.body = body; }
-        const res = await fetch(LAMBDA_URL, opts);
+        const opt = { method, cache: "no-store", signal: ctl.signal };
+        if (body) { opt.headers = { "Content-Type": "application/json" }; opt.body = body; }
+        const res = await fetch(LAMBDA_URL, opt);
         const data = await res.json();
-        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        if (!res.ok || data.error) throw new Error(data.error || "sin respuesta");
         return data;
       } finally { clearTimeout(timer); }
     }
 
-    // ================== Utilidades de interfaz ==================
-    const timeStr = () => new Date().toLocaleTimeString("es-CL", { hour12: false });
-    function toast(msg) {
-      const t = $("toast"); t.textContent = msg; t.classList.add("show");
-      clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 3400);
-    }
-    // Registro con efecto de máquina de escribir (cola para no mezclar líneas)
-    const logQueue = []; let logBusy = false;
-    function logEvent(message, kind = "") { logQueue.push({ message, kind }); if (!logBusy) drainLog(); }
-    async function drainLog() {
-      logBusy = true;
-      const box = $("consoleBox");
-      while (logQueue.length) {
-        const { message, kind } = logQueue.shift();
+    // ================= Avisos y diario =================
+    function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove("show"), 3600); }
+    const queue = []; let writing = false;
+    function journal(text, kind = "") { queue.push({ text, kind }); if (!writing) flushJournal(); }
+    async function flushJournal() {
+      writing = true;
+      const box = $("logBox");
+      while (queue.length) {
+        const { text, kind } = queue.shift();
         const ln = document.createElement("div"); ln.className = "ln";
-        const t = document.createElement("span"); t.className = "t"; t.textContent = `[${timeStr()}] `;
-        const m = document.createElement("span"); m.className = `${kind} caret`;
+        const t = document.createElement("span"); t.className = "t"; t.textContent = hhmm() + " — ";
+        const m = document.createElement("span"); m.className = (kind ? kind + " " : "") + "caret";
         ln.append(t, m); box.appendChild(ln);
-        while (box.children.length > 80) box.removeChild(box.firstElementChild);
-        if (REDUCED) m.textContent = message;
-        else for (let i = 1; i <= message.length; i += 2) { m.textContent = message.slice(0, i); box.scrollTop = box.scrollHeight; await sleep(9); }
-        m.textContent = message; m.classList.remove("caret"); box.scrollTop = box.scrollHeight;
+        while (box.children.length > 60) box.firstElementChild.remove();
+        if (REDUCED) m.textContent = text;
+        else for (let i = 1; i <= text.length; i++) { m.textContent = text.slice(0, i); if (i % 3 === 0) { box.scrollTop = box.scrollHeight; await sleep(14); } }
+        m.textContent = text; m.classList.remove("caret"); box.scrollTop = box.scrollHeight;
       }
-      logBusy = false;
+      writing = false;
     }
-    async function copyText(value, label, btn) {
+    async function copy(value, what, btn) {
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
-        else {
-          const f = document.createElement("textarea"); f.value = value; f.style.position = "fixed"; f.style.opacity = "0";
-          document.body.appendChild(f); f.select(); const ok = document.execCommand("copy"); f.remove(); if (!ok) throw 0;
-        }
-        toast(`${label} copiada`); logEvent(`${label} copiada al portapapeles.`, "ok");
-        if (btn) { const old = btn.textContent; btn.classList.add("ok"); btn.textContent = "✓ Copiado"; setTimeout(() => { btn.classList.remove("ok"); btn.textContent = old; }, 1600); }
-      } catch { toast("No se pudo copiar. Selecciona la dirección y cópiala."); }
+        else { const f = document.createElement("textarea"); f.value = value; f.style.position = "fixed"; f.style.opacity = "0"; document.body.appendChild(f); f.select(); const ok = document.execCommand("copy"); f.remove(); if (!ok) throw 0; }
+        toast(`${what} copiada. Compártela con tu grupo.`);
+        if (btn) { const old = btn.textContent; btn.classList.add("ok"); btn.textContent = "¡Copiada!"; setTimeout(() => { btn.classList.remove("ok"); btn.textContent = old; }, 1700); }
+      } catch { toast("No se pudo copiar. Anótala a mano."); }
     }
 
-    // ================== Texto "descifrado" ==================
-    const GLYPHS = "▓▒░█<>/\\|=+*#%&@$ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    function scramble(el, duration = 1400) {
-      const finalText = el.dataset.text || el.textContent; el.dataset.text = finalText;
-      if (REDUCED) { el.textContent = finalText; return; }
-      const start = performance.now();
-      const order = [...finalText].map((_, i) => i / finalText.length * .6 + Math.random() * .4);
-      (function frame(now) {
-        const p = clamp((now - start) / duration, 0, 1);
-        el.textContent = [...finalText].map((c, i) => c === " " ? " " : (p >= order[i] ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join("");
-        if (p < 1) requestAnimationFrame(frame);
-      })(start);
-    }
-
-    // ================== Render del estado ==================
-    const LABELS = { checking: "Consultando…", unknown: "Sin confirmar", off: "Refugio apagado", starting: "Encendiendo…", stopping: "Apagando…", on: "Refugio activo" };
-    const CORE_LABELS = { checking: "CONSULTANDO", unknown: "SIN SEÑAL", off: "MANTÉN PARA ENCENDER", starting: "ARRANCANDO", stopping: "APAGANDO", on: "MANTÉN PARA APAGAR" };
-    const HELP = {
-      checking: "Sincronizando con AWS…",
-      unknown: "No hay respuesta de AWS. Prueba a actualizar el estado.",
-      off: "Mantén presionado el núcleo 1 segundo para encender. Minecraft tarda unos 3 minutos en estar listo.",
-      starting: "La VM está despertando. El mundo estará listo en unos 3 minutos.",
-      stopping: "Guardando el mundo y apagando la VM…",
-      on: "Conéctate a mythos.purga.tech. Se apaga solo tras 15 min sin jugadores."
-    };
-    function stamp(key) { if (!state.stepTimes[key]) state.stepTimes[key] = timeStr(); return state.stepTimes[key]; }
-    function renderPipeline() {
-      const els = [1, 2, 3, 4].map(n => $("step" + n));
-      els.forEach(e => e.className = "pstep");
-      const set = (n, txt, cls, time) => { $("step" + n + "Text").textContent = txt; if (cls) els[n - 1].classList.add(cls); $("step" + n + "Time").textContent = time || ""; };
-      const s = state.mc;
-      if (s !== "starting" && s !== "on") state.stepTimes = {};
-      if (s === "on") {
-        set(1, "EC2 encendida", "done", stamp(1)); set(2, state.mcIp || "IPv4 asignada", "done", stamp(2));
-        set(3, "Mundo en ejecución", "done", stamp(3)); set(4, "Refugio disponible", "done", stamp(4));
-      } else if (s === "starting") {
-        set(1, "Despertando EC2…", "done", stamp(1));
-        set(2, state.mcIp || "Asignando IPv4…", state.mcIp ? "done" : "active", state.mcIp ? stamp(2) : "");
-        set(3, "Iniciando servicios…", "active"); set(4, "Preparando refugio…");
-      } else if (s === "stopping") {
-        set(1, "Apagando nodo…", "active"); set(2, "Liberando IPv4…"); set(3, "Guardando el mundo…"); set(4, "Cerrando refugio…");
-      } else if (s === "off") {
-        set(1, "Nodo apagado"); set(2, "En espera"); set(3, "En reposo"); set(4, "Offline");
-      } else {
-        set(1, "Sin confirmar"); set(2, "Esperando AWS"); set(3, "Sin datos"); set(4, "Estado desconocido");
-      }
-    }
-    function renderUI() {
-      const s = state.mc;
-      document.body.dataset.state = s;
-      $("mcStatusLabel").textContent = LABELS[s] || "Sin confirmar";
-      $("coreLabel").textContent = CORE_LABELS[s] || "";
-      $("coreHelp").textContent = HELP[s] || "";
-      $("hudState").textContent = (LABELS[s] || "").toUpperCase();
-      if (state.mcIp) {
-        $("mcIpDisplay").textContent = state.mcIp;
-        $("mcIpHint").textContent = s === "off" ? "Última IPv4 informada. Cambiará al volver a encender." : "IPv4 pública actual de la VM.";
-        $("copyIpBtn").disabled = false;
-      } else {
-        $("mcIpDisplay").textContent = s === "checking" ? "Consultando…" : s === "starting" ? "Asignando IPv4…" : "Aún no asignada";
-        $("mcIpHint").textContent = s === "off" ? "AWS asignará una IPv4 al encender la VM." : "Aparecerá cuando AWS la informe.";
-        $("copyIpBtn").disabled = true;
-      }
-      const busy = state.actionInFlight || ["checking", "unknown", "starting", "stopping"].includes(s);
-      $("startMcBtn").disabled = busy || s === "on";
-      $("stopMcBtn").disabled = busy || s !== "on";
-      $("coreBtn").disabled = busy;
-      renderTicks();
-      renderPipeline();
-    }
-
-    // Marcas del núcleo (60 segmentos)
-    const TICK_COUNT = 60; const tickEls = [];
-    (function buildTicks() {
-      const g = $("ticks"); const NS = "http://www.w3.org/2000/svg";
-      for (let i = 0; i < TICK_COUNT; i++) {
-        const a = i / TICK_COUNT * Math.PI * 2, r1 = 88, r2 = i % 5 === 0 ? 98 : 94;
+    // ================= Indicador de aguja con inercia =================
+    const needle = { a: -90, v: 0 };
+    (function buildGauge() {
+      const g = $("gaugeTicks"), NS = "http://www.w3.org/2000/svg";
+      for (let i = 0; i <= 40; i++) {
+        const ang = Math.PI + (i / 40) * Math.PI, major = i % 5 === 0;
+        const r1 = 160 - (major ? 22 : 13), r2 = 156;
         const l = document.createElementNS(NS, "line");
-        l.setAttribute("x1", 100 + Math.cos(a) * r1); l.setAttribute("y1", 100 + Math.sin(a) * r1);
-        l.setAttribute("x2", 100 + Math.cos(a) * r2); l.setAttribute("y2", 100 + Math.sin(a) * r2);
-        l.setAttribute("class", "tick"); g.appendChild(l); tickEls.push(l);
+        l.setAttribute("x1", 200 + Math.cos(ang) * r1); l.setAttribute("y1", 220 + Math.sin(ang) * r1);
+        l.setAttribute("x2", 200 + Math.cos(ang) * r2); l.setAttribute("y2", 220 + Math.sin(ang) * r2);
+        l.setAttribute("class", "scale-tick" + (major ? " major" : "")); l.setAttribute("stroke-width", major ? 2 : 1);
+        g.appendChild(l);
       }
     })();
-    let tickAnim = 0;
-    function renderTicks() {
-      cancelAnimationFrame(tickAnim);
-      const s = state.mc;
-      if (s === "on") tickEls.forEach(t => t.classList.add("lit"));
-      else if (s === "starting" || s === "stopping") {
-        const loop = (now) => {
-          const head = Math.floor(now / 40) % TICK_COUNT;
-          tickEls.forEach((t, i) => t.classList.toggle("lit", ((i - head + TICK_COUNT) % TICK_COUNT) < 14));
-          tickAnim = requestAnimationFrame(loop);
-        };
-        tickAnim = requestAnimationFrame(loop);
-      } else tickEls.forEach(t => t.classList.remove("lit"));
-    }
-
-    // ================== Sincronización con AWS ==================
-    async function syncAws({ quiet = false } = {}) {
-      if (state.syncInFlight) return false;
-      state.syncInFlight = true;
-      if (!quiet) { setAws("busy", "SINCRONIZANDO"); $("syncBtn").classList.add("spin"); }
-      try {
-        const data = await api("GET");
-        if (!["off", "starting", "stopping", "on"].includes(data.uiState)) throw new Error("estado no reconocido");
-        const prev = state.mc, prevIp = state.mcIp;
-        state.mc = data.uiState;
-        state.mcIp = typeof data.ip === "string" && data.ip.trim() ? data.ip.trim() : null;
-        state.lastSync = new Date();
-        setAws("online", DEMO ? "MODO DEMO" : "AWS CONECTADO");
-        $("lastSyncText").textContent = `ÚLTIMA SINCRONIZACIÓN: ${timeStr()}`;
-        if (prev !== state.mc || prevIp !== state.mcIp) {
-          if (state.mc === "on") logEvent(`Refugio en ejecución. IPv4: ${state.mcIp || "no recibida"}.`, "ok");
-          else if (state.mc === "off") logEvent("AWS informa que la instancia está detenida.", "warn");
-          else if (state.mc === "starting") logEvent("AWS está iniciando la instancia.", "warn");
-          else if (state.mc === "stopping") logEvent("AWS está apagando la instancia.", "warn");
-        }
-        renderUI();
-        if ((state.mc === "starting" || state.mc === "stopping") && !state.pollInFlight) void pollUntil(state.mc === "starting" ? "on" : "off");
-        return true;
-      } catch (err) {
-        setAws("error", "AWS SIN RESPUESTA");
-        if (state.mc === "checking") state.mc = "unknown";
-        renderUI();
-        if (!quiet) { logEvent(err.name === "AbortError" ? "Tiempo de espera agotado al consultar AWS." : `No se pudo sincronizar con AWS: ${err.message}`, "err"); toast("No se pudo consultar el estado de AWS."); }
-        return false;
-      } finally {
-        state.syncInFlight = false; $("syncBtn").classList.remove("spin");
+    function needleTarget(t) {
+      switch (S.mc) {
+        case "on": return 38 + Math.sin(t * .0021) * 3 + Math.sin(t * .013) * 1.2;
+        case "starting": return -40 + Math.sin(t * .004) * 35 + Math.sin(t * .021) * 8;
+        case "stopping": return -70 + Math.sin(t * .003) * 12;
+        case "unknown": return -90 + Math.abs(Math.sin(t * .01)) * 6;
+        default: return -90;
       }
     }
-    function setAws(mode, label) { $("awsDot").className = `dot ${mode}`; $("awsStatusText").textContent = label; }
+    function drawGauge(t) {
+      needle.v += (needleTarget(t) - needle.a) * .045; needle.v *= .82; needle.a += needle.v;
+      $("needle").setAttribute("transform", `rotate(${needle.a.toFixed(2)} 200 220)`);
+      $("arcGlow").setAttribute("stroke-dashoffset", (503 * (1 - clamp((needle.a + 90) / 180, 0, 1))).toFixed(1));
+    }
 
-    async function pollUntil(target) {
-      if (state.pollInFlight) return;
-      state.pollInFlight = true;
+    // ================= Estado del refugio =================
+    const TEXT = {
+      checking: { big: "Escuchando…", plate: "—", hold: "Escuchando la radio…", help: "Buscando la señal del refugio…" },
+      unknown: { big: "Sin señal", plate: "Sin señal", hold: "Sin señal", help: "La radio no responde. Vuelve a sintonizar en un momento." },
+      off: { big: "Apagado", plate: "Frío", hold: "Mantén para arrancar", help: "Mantén presionado hasta que la barra se llene. Las puertas se abren en unos 3 minutos." },
+      starting: { big: "Arrancando…", plate: "Calentando", hold: "Arrancando…", help: "El motor está tomando fuerza. Prepara a tu grupo." },
+      stopping: { big: "Apagando…", plate: "Enfriando", hold: "Apagando…", help: "Guardando lo que hay dentro y cerrando el refugio…" },
+      on: { big: "En marcha", plate: "Encendido", hold: "Mantén para apagar", help: "Hay luz en el refugio. Entra por mythos.purga.tech. Se apaga solo si queda vacío 15 minutos." }
+    };
+    const stamp = k => S.stamps[k] || (S.stamps[k] = hhmm());
+    function setStep(n, text, cls, time) { $("s" + n).className = cls || ""; $("s" + n + "t").textContent = text; $("s" + n + "h").textContent = time || ""; }
+    function render() {
+      const s = S.mc, T = TEXT[s] || TEXT.unknown;
+      document.body.dataset.state = s;
+      $("statusBig").textContent = T.big; $("plateState").textContent = T.plate;
+      $("holdText").textContent = T.hold; $("holdHelp").textContent = T.help;
+      $("holdBtn").disabled = S.acting || !(s === "on" || s === "off");
+      if (s !== "on" && s !== "starting") S.stamps = {};
+      if (s === "on") { setStep(1, "Tanque lleno", "done", stamp(1)); setStep(2, "En marcha", "done", stamp(2)); setStep(3, "Encendidas", "done", stamp(3)); setStep(4, "Abiertas", "done", stamp(4)); }
+      else if (s === "starting") { setStep(1, "Tanque lleno", "done", stamp(1)); setStep(2, "Tomando fuerza…", "work"); setStep(3, "Parpadeando…", "work"); setStep(4, "Selladas"); }
+      else if (s === "stopping") { setStep(1, "Cerrando paso", "work"); setStep(2, "Perdiendo fuerza…", "work"); setStep(3, "Apagándose…"); setStep(4, "Cerrando…"); }
+      else if (s === "off") { setStep(1, "Listo"); setStep(2, "Detenido"); setStep(3, "Apagadas"); setStep(4, "Selladas"); }
+      else { [1, 2, 3, 4].forEach(n => setStep(n, "Sin noticias")); }
+      $("signal").dataset.level = s === "on" ? 4 : s === "unknown" ? 1 : s === "off" ? 3 : 2;
+      $("signalText").textContent = s === "on" ? "Refugio en línea" : s === "off" ? "Refugio en silencio" : s === "unknown" ? "Sin señal" : "Sintonizando";
+    }
+
+    async function listen({ quiet = false } = {}) {
+      if (S.syncing) return false;
+      S.syncing = true;
+      if (!quiet) $("syncBtn").classList.add("turning");
       try {
-        for (let i = 0; i < 60; i++) {
-          await sleep(3500);
-          await syncAws({ quiet: true });
-          if (state.mc === target) {
-            toast(target === "on" ? "El refugio está activo. ¡Busca la luz!" : "El refugio se apagó correctamente.");
-            burst(target === "on" ? "#b6e39a" : "#f0bf55");
-            return;
-          }
+        const data = await api("GET");
+        if (!["off", "starting", "stopping", "on"].includes(data.uiState)) throw new Error("mensaje confuso");
+        const prev = S.mc; S.mc = data.uiState;
+        $("lastSync").textContent = "Última escucha: " + hhmm() + (DEMO ? " (simulación)" : "");
+        if (prev !== S.mc) {
+          if (S.mc === "on") journal("Hay luz en el refugio. Las puertas están abiertas.", "good");
+          else if (S.mc === "off") journal("El refugio está en silencio. El generador está frío.", "warn");
+          else if (S.mc === "starting") journal("Se oye el generador tomando fuerza.", "warn");
+          else if (S.mc === "stopping") journal("El generador se está apagando.", "warn");
         }
-        logEvent("La orden fue enviada; el estado seguirá sincronizándose.", "warn");
-      } finally { state.pollInFlight = false; }
+        render();
+        if ((S.mc === "starting" || S.mc === "stopping") && !S.polling) waitFor(S.mc === "starting" ? "on" : "off");
+        return true;
+      } catch {
+        if (S.mc === "checking") S.mc = "unknown";
+        render();
+        if (!quiet) { journal("La radio solo devuelve estática. Nadie responde.", "bad"); toast("Sin señal del refugio. Inténtalo de nuevo."); }
+        return false;
+      } finally { S.syncing = false; $("syncBtn").classList.remove("turning"); }
     }
-
-    async function sendServerPower(target) {
-      if (state.actionInFlight) return;
-      const isStart = target === "on";
-      if (state.mc === (isStart ? "on" : "off")) { toast(isStart ? "El servidor ya está encendido." : "El servidor ya está apagado."); return; }
-      if (["checking", "unknown", "starting", "stopping"].includes(state.mc)) { toast("Espera a que AWS confirme el estado actual."); return; }
-      state.actionInFlight = true;
-      const action = isStart ? "start_mc" : "stop_mc";
-      state.mc = isStart ? "starting" : "stopping"; renderUI();
-      logEvent(`Enviando orden '${action}' a AWS Lambda…`, "warn");
+    async function waitFor(target) {
+      if (S.polling) return;
+      S.polling = true;
       try {
-        const data = await api("POST", JSON.stringify({ action }));
-        if (["off", "starting", "stopping", "on"].includes(data.uiState) && data.uiState !== (isStart ? "off" : "on")) state.mc = data.uiState;
-        if (typeof data.ip === "string" && data.ip.trim()) state.mcIp = data.ip.trim();
-        toast(isStart ? "⚡ Orden de encendido enviada." : "■ Orden de apagado enviada.");
-        logEvent(`AWS aceptó la orden '${action}'.`, "ok");
-        shockwave();
-        state.actionInFlight = false; renderUI();
-        void pollUntil(isStart ? "on" : "off");
-      } catch (err) {
-        state.mc = "unknown"; state.actionInFlight = false; renderUI();
-        toast("AWS no aceptó la orden. Revisa la conexión.");
-        logEvent(err.name === "AbortError" ? `Tiempo agotado al enviar '${action}'.` : `No se pudo completar '${action}': ${err.message}`, "err");
-        await syncAws({ quiet: true });
-      } finally { state.actionInFlight = false; renderUI(); }
+        for (let i = 0; i < 70; i++) {
+          await sleep(3500);
+          await listen({ quiet: true });
+          if (S.mc === target) { toast(target === "on" ? "Hay luz en el refugio. Busca la luz." : "El refugio quedó en silencio."); if (target === "on") swarm(); return; }
+        }
+      } finally { S.polling = false; }
+    }
+    async function power(target) {
+      if (S.acting) return;
+      const start = target === "on";
+      if (S.mc !== (start ? "off" : "on")) return;
+      S.acting = true;
+      S.mc = start ? "starting" : "stopping"; render();
+      journal(start ? "Alguien tiró de la palanca del generador." : "Alguien cortó el combustible del generador.", "warn");
+      try {
+        await api("POST", JSON.stringify({ action: start ? "start_mc" : "stop_mc" }));
+        toast(start ? "El generador está arrancando…" : "Apagando el generador…");
+        S.acting = false; render();
+        waitFor(start ? "on" : "off");
+      } catch {
+        S.mc = "unknown"; S.acting = false; render();
+        journal("La palanca no respondió. Algo falla.", "bad"); toast("La palanca no respondió. Inténtalo de nuevo.");
+        await listen({ quiet: true });
+      } finally { S.acting = false; render(); }
     }
 
-    // ================== Núcleo: mantener presionado ==================
-    (function holdToActivate() {
-      const btn = $("coreBtn"), ring = $("holdRing"), C = 452.4;
-      let start = 0, raf = 0, holding = false;
-      const reset = () => { holding = false; cancelAnimationFrame(raf); btn.classList.remove("holding"); ring.style.transition = "stroke-dashoffset .35s"; ring.style.strokeDashoffset = C; };
-      const down = (e) => {
-        if (btn.disabled || holding) return;
-        if (e.type === "keydown" && e.key !== " " && e.key !== "Enter") return;
-        if (e.type === "keydown" && e.repeat) return;
-        e.preventDefault();
-        holding = true; start = performance.now(); btn.classList.add("holding"); ring.style.transition = "none";
-        const loop = (now) => {
-          const p = clamp((now - start) / HOLD_MS, 0, 1);
-          ring.style.strokeDashoffset = C * (1 - p);
-          if (navigator.vibrate && p > 0 && Math.random() < .05) navigator.vibrate(5);
-          if (p >= 1) { reset(); if (navigator.vibrate) navigator.vibrate([20, 40, 30]); sendServerPower(state.mc === "on" ? "off" : "on"); return; }
+    // Palanca: hay que mantenerla presionada
+    (function lever() {
+      const btn = $("holdBtn"), fill = $("holdFill");
+      let t0 = 0, raf = 0, on = false;
+      const reset = () => { on = false; cancelAnimationFrame(raf); fill.style.transition = "transform .45s cubic-bezier(.7,0,.2,1)"; fill.style.transform = "scaleX(0)"; };
+      const down = e => {
+        if (btn.disabled || on) return;
+        if (e.type === "keydown" && (e.repeat || (e.key !== " " && e.key !== "Enter"))) return;
+        e.preventDefault(); on = true; t0 = performance.now(); fill.style.transition = "none";
+        const loop = now => {
+          const p = clamp((now - t0) / HOLD_MS, 0, 1);
+          fill.style.transform = `scaleX(${(1 - Math.pow(1 - p, 2)).toFixed(4)})`;
+          if (p >= 1) { reset(); if (navigator.vibrate) navigator.vibrate([25, 50, 40]); shake(); power(S.mc === "on" ? "off" : "on"); return; }
           raf = requestAnimationFrame(loop);
         };
         raf = requestAnimationFrame(loop);
       };
-      const up = (e) => { if (!holding) return; if (e.type === "keyup" && e.key !== " " && e.key !== "Enter") return; reset(); if (state.mc === "on" || state.mc === "off") toast("Mantén presionado el núcleo hasta que el anillo se complete."); };
+      const up = e => { if (!on) return; if (e.type === "keyup" && e.key !== " " && e.key !== "Enter") return; reset(); toast("Mantén presionado hasta que la barra se llene."); };
       btn.addEventListener("pointerdown", down); btn.addEventListener("keydown", down);
       ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, up));
-      btn.addEventListener("keyup", up);
-      btn.addEventListener("contextmenu", e => e.preventDefault());
+      btn.addEventListener("keyup", up); btn.addEventListener("contextmenu", e => e.preventDefault());
     })();
-    // Botones normales con confirmación para apagar
-    $("startMcBtn").addEventListener("click", () => sendServerPower("on"));
-    $("stopMcBtn").addEventListener("click", () => { if (confirmStop()) sendServerPower("off"); });
-    function confirmStop() {
-      const b = $("stopMcBtn");
-      if (b.dataset.armed) { delete b.dataset.armed; b.textContent = "■ Apagar"; return true; }
-      b.dataset.armed = "1"; b.textContent = "¿Seguro? Toca otra vez";
-      setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = "■ Apagar"; } }, 3000);
-      return false;
+    function shake() {
+      const p = $("plate"); if (REDUCED || !p.animate) return;
+      p.animate([{ transform: "translate(0,0)" }, { transform: "translate(-3px,1px)" }, { transform: "translate(3px,-1px)" }, { transform: "translate(-2px,0)" }, { transform: "translate(0,0)" }], { duration: 380 });
     }
-    $("syncBtn").addEventListener("click", () => syncAws());
-    $("copyDomainBtn").addEventListener("click", e => copyText(FIXED_DOMAIN, "Dirección fija", e.currentTarget));
-    $("copyIpBtn").addEventListener("click", e => { if (state.mcIp) copyText(state.mcIp, "IPv4 de la VM", e.currentTarget); });
-    $("copyModLinkBtn").addEventListener("click", e => copyText(MODPACK_URL, "Enlace de mods", e.currentTarget));
+    $("syncBtn").addEventListener("click", () => listen());
+    $("copyDomainBtn").addEventListener("click", e => copy(FIXED_DOMAIN, "Dirección", e.currentTarget));
+    $("copyModLinkBtn").addEventListener("click", e => copy(MODPACK_URL, "Enlace de la mochila", e.currentTarget));
     $("downloadModBtn").href = MODPACK_URL;
 
-    // ================== Partículas: esporas y luciérnagas ==================
-    const fx = $("fx"), ctx = fx.getContext("2d");
-    let W = 0, H = 0, DPR = 1; const pointer = { x: innerWidth / 2, y: innerHeight * .4, tx: innerWidth / 2, ty: innerHeight * .4, active: false };
-    let spores = [], flies = [], sparks = [];
-    function resizeFx() {
+    // ================= Mundo: esporas, hongo y luciérnagas =================
+    const cv = $("world"), cx = cv.getContext("2d");
+    let W = 0, H = 0, DPR = 1, motes = [], flies = [], tendrils = [], fungus = 0, swarmUntil = 0;
+    const ptr = { x: -999, y: -999, tx: -999, ty: -999, on: false };
+    // Hongo: ramas que crecen desde los bordes. Avanza con el refugio apagado y retrocede con la luz.
+    function grow(x, y, ang, depth, len) {
+      const t = { x, y, depth, segs: [], kids: [] };
+      let px = x, py = y, a = ang;
+      const n = Math.max(6, (len / 8) | 0);
+      for (let i = 0; i < n; i++) { a += rnd(-.35, .35); px += Math.cos(a) * (len / n); py += Math.sin(a) * (len / n); t.segs.push([px, py]); }
+      if (depth < 3) for (let i = 0, k = depth === 0 ? 3 : 2; i < k; i++) {
+        const idx = (rnd(.3, .9) * n) | 0, at = t.segs[idx];
+        t.kids.push({ at: idx / n, node: grow(at[0], at[1], a + rnd(-1.2, 1.2), depth + 1, len * rnd(.4, .65)) });
+      }
+      return t;
+    }
+    function seedFungus() {
+      tendrils = [];
+      const seeds = Math.round(clamp(W / 160, 5, 12));
+      for (let i = 0; i < seeds; i++) {
+        const side = i % 3;
+        const x = side === 0 ? 0 : side === 1 ? W : rnd(0, W), y = side === 2 ? H : rnd(H * .3, H);
+        const ang = side === 0 ? rnd(-.6, .2) : side === 1 ? Math.PI + rnd(-.2, .6) : -Math.PI / 2 + rnd(-.8, .8);
+        tendrils.push(grow(x, y, ang, 0, rnd(90, 190)));
+      }
+    }
+    function drawTendril(t, amount, time) {
+      const n = t.segs.length, shown = Math.floor(n * clamp(amount, 0, 1));
+      if (shown < 2) return;
+      cx.beginPath(); cx.moveTo(t.x, t.y);
+      for (let i = 0; i < shown; i++) cx.lineTo(t.segs[i][0], t.segs[i][1]);
+      cx.lineWidth = Math.max(.6, 3.2 - t.depth * .9);
+      cx.strokeStyle = `rgba(${150 - t.depth * 10},${88 - t.depth * 6},42,${.5 - t.depth * .08})`; cx.stroke();
+      if (t.depth >= 2 && shown === n) {
+        const [ex, ey] = t.segs[n - 1], pulse = Math.sin(time * .002 + ex) * .5 + .5;
+        cx.fillStyle = `rgba(201,128,58,${.35 + pulse * .25})`; cx.beginPath(); cx.arc(ex, ey, 2 + pulse * 1.5, 0, 6.283); cx.fill();
+      }
+      for (const k of t.kids) drawTendril(k.node, (amount - k.at) / (1 - k.at) * 1.2, time);
+    }
+    function resize() {
       DPR = Math.min(devicePixelRatio || 1, 1.75); W = innerWidth; H = innerHeight;
-      fx.width = W * DPR; fx.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
       const area = W * H / 1e6;
-      const nS = REDUCED ? 0 : Math.round(clamp(area * 90, 40, 170));
-      const nF = REDUCED ? 0 : Math.round(clamp(area * 20, 10, 38));
-      spores = Array.from({ length: nS }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random(), vx: 0, vy: 0, s: Math.random() * 1000 }));
-      flies = Array.from({ length: nF }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, ph: Math.random() * 6.28, sp: .4 + Math.random() * .8, hx: Math.random() * W, hy: Math.random() * H }));
+      motes = REDUCED ? [] : Array.from({ length: Math.round(clamp(area * 110, 50, 200)) }, () => ({ x: rnd(0, W), y: rnd(0, H), z: Math.random(), vx: 0, vy: 0, tw: rnd(0, 6.28) }));
+      flies = REDUCED ? [] : Array.from({ length: Math.round(clamp(area * 12, 6, 20)) }, () => ({ x: rnd(0, W), y: rnd(H * .3, H), vx: 0, vy: 0, ph: rnd(0, 6.28), sp: rnd(.5, 1.2), hx: rnd(0, W), hy: rnd(H * .2, H) }));
+      seedFungus(); resizeRays();
     }
-    // Campo de flujo pseudo-ruido (suma de senos) para que las esporas floten de forma orgánica
-    const flow = (x, y, t) => Math.sin(x * .0021 + t * .00021) + Math.cos(y * .0027 - t * .00017) + Math.sin((x + y) * .0013 + t * .0001);
-    let scrollVel = 0, lastScroll = scrollY;
-    function drawFx(t) {
-      ctx.clearRect(0, 0, W, H);
-      pointer.x = lerp(pointer.x, pointer.tx, .12); pointer.y = lerp(pointer.y, pointer.ty, .12);
-      const sv = scrollY - lastScroll; lastScroll = scrollY; scrollVel = lerp(scrollVel, sv, .1);
-      // Esporas
-      for (const p of spores) {
-        const a = flow(p.x, p.y, t) * 1.4;
-        p.vx = lerp(p.vx, Math.cos(a) * (.15 + p.z * .35), .04);
-        p.vy = lerp(p.vy, Math.sin(a) * (.12 + p.z * .3) - .08 - scrollVel * .04 * p.z, .04);
-        const dx = p.x - pointer.x, dy = p.y - pointer.y, d2 = dx * dx + dy * dy;
-        if (pointer.active && d2 < 22000) { const f = (1 - d2 / 22000) * 1.6; p.vx += dx / Math.sqrt(d2 + 1) * f; p.vy += dy / Math.sqrt(d2 + 1) * f; }
-        p.x += p.vx; p.y += p.vy;
-        if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10; if (p.y < -10) p.y = H + 10; if (p.y > H + 10) p.y = -10;
-        const lit = pointer.active ? clamp(1 - Math.sqrt(d2) / 380, 0, 1) : 0;
-        ctx.fillStyle = `rgba(${lerp(160, 255, lit) | 0},${lerp(190, 232, lit) | 0},${lerp(150, 180, lit) | 0},${.12 + p.z * .28 + lit * .4})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, .6 + p.z * 1.5, 0, 6.283); ctx.fill();
+    const flow = (x, y, t) => Math.sin(x * .0018 + t * .00016) + Math.cos(y * .0023 - t * .00013) + Math.sin((x - y) * .0011 + t * .0001);
+    function swarm() { swarmUntil = performance.now() + 4000; }
+    function drawWorld(t) {
+      cx.clearRect(0, 0, W, H);
+      ptr.x = lerp(ptr.x, ptr.tx, .14); ptr.y = lerp(ptr.y, ptr.ty, .14);
+      const want = S.mc === "on" ? .28 : S.mc === "starting" ? .45 : S.mc === "unknown" ? 1 : .8;
+      fungus = lerp(fungus, want, .006);
+      if (!REDUCED) for (const td of tendrils) drawTendril(td, fungus, t);
+      for (const m of motes) {
+        const a = flow(m.x, m.y, t) * 1.3;
+        m.vx = lerp(m.vx, Math.cos(a) * (.1 + m.z * .3), .03);
+        m.vy = lerp(m.vy, Math.sin(a) * (.08 + m.z * .25) - .05, .03);
+        const dx = m.x - ptr.x, dy = m.y - ptr.y, d = Math.sqrt(dx * dx + dy * dy) + .01;
+        if (ptr.on && d < 120) { const f = (1 - d / 120) * .9; m.vx += dx / d * f; m.vy += dy / d * f; }
+        m.x += m.vx; m.y += m.vy;
+        if (m.x < -8) m.x = W + 8; else if (m.x > W + 8) m.x = -8;
+        if (m.y < -8) m.y = H + 8; else if (m.y > H + 8) m.y = -8;
+        const lit = ptr.on ? clamp(1 - d / 420, 0, 1) : 0, tw = Math.sin(t * .002 + m.tw) * .5 + .5;
+        cx.fillStyle = `rgba(${lerp(190, 255, lit) | 0},${lerp(175, 230, lit) | 0},${lerp(130, 170, lit) | 0},${((.06 + m.z * .2 + lit * .55) * (.6 + tw * .4)).toFixed(3)})`;
+        cx.beginPath(); cx.arc(m.x, m.y, .5 + m.z * 1.4 + lit, 0, 6.283); cx.fill();
       }
-      // Luciérnagas: vagan, se acercan a la luz del cursor y parpadean
-      ctx.globalCompositeOperation = "lighter";
-      const on = document.body.dataset.state === "on";
+      cx.globalCompositeOperation = "lighter";
+      const sw = t < swarmUntil;
       for (const f of flies) {
-        if (Math.random() < .005) { f.hx = Math.random() * W; f.hy = Math.random() * H; }
-        const tx = pointer.active ? lerp(f.hx, pointer.x, .35) : f.hx, ty = pointer.active ? lerp(f.hy, pointer.y, .35) : f.hy;
-        f.vx = lerp(f.vx, (tx - f.x) * .002 * f.sp + Math.sin(t * .002 + f.ph) * .3, .05);
-        f.vy = lerp(f.vy, (ty - f.y) * .002 * f.sp + Math.cos(t * .0017 + f.ph) * .3, .05);
+        if (Math.random() < .004) { f.hx = rnd(0, W); f.hy = rnd(H * .2, H); }
+        const tx = sw ? W / 2 + Math.cos(t * .002 + f.ph) * 160 : ptr.on ? lerp(f.hx, ptr.x, .3) : f.hx;
+        const ty = sw ? H / 2 + Math.sin(t * .002 + f.ph) * 100 : ptr.on ? lerp(f.hy, ptr.y, .3) : f.hy;
+        f.vx = lerp(f.vx, (tx - f.x) * .0022 * f.sp + Math.sin(t * .0021 + f.ph) * .35, .05);
+        f.vy = lerp(f.vy, (ty - f.y) * .0022 * f.sp + Math.cos(t * .0017 + f.ph) * .35, .05);
         f.x += f.vx; f.y += f.vy;
-        const glow = (Math.sin(t * .003 * f.sp + f.ph) * .5 + .5) ** 3 * (on ? 1 : .75);
-        if (glow < .02) continue;
-        const r = 14 + glow * 16;
-        const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
-        g.addColorStop(0, `rgba(255,236,160,${.85 * glow})`); g.addColorStop(.25, `rgba(240,191,85,${.35 * glow})`); g.addColorStop(1, "rgba(240,191,85,0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 6.283); ctx.fill();
+        const glow = Math.pow(Math.sin(t * .0026 * f.sp + f.ph) * .5 + .5, 3) * (S.mc === "on" ? 1 : .7);
+        if (glow < .03) continue;
+        const r = 10 + glow * 18, g = cx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+        g.addColorStop(0, `rgba(255,240,180,${.9 * glow})`); g.addColorStop(.2, `rgba(233,181,95,${.35 * glow})`); g.addColorStop(1, "rgba(233,181,95,0)");
+        cx.fillStyle = g; cx.beginPath(); cx.arc(f.x, f.y, r, 0, 6.283); cx.fill();
       }
-      // Chispas de las explosiones
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vx *= .97; s.vy = s.vy * .97 + .03; s.life -= .012;
-        if (s.life <= 0) { sparks.splice(i, 1); continue; }
-        ctx.fillStyle = s.c.replace("A", s.life.toFixed(3)); ctx.beginPath(); ctx.arc(s.x, s.y, 1.2 + s.life * 2, 0, 6.283); ctx.fill();
-      }
-      ctx.globalCompositeOperation = "source-over";
-    }
-    function hexA(hex) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},A)`; }
-    function burst(color, x, y) {
-      if (REDUCED) return;
-      const r = $("core").getBoundingClientRect();
-      x = x ?? r.left + r.width / 2; y = y ?? r.top + r.height / 2;
-      const c = hexA(color);
-      for (let i = 0; i < 120; i++) { const a = Math.random() * 6.283, v = 1 + Math.random() * 6; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .6 + Math.random() * .6, c }); }
-    }
-    function shockwave() {
-      burst(state.mc === "stopping" ? "#f0bf55" : "#b6e39a");
-      const core = $("core"); if (REDUCED || !core.animate) return;
-      core.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 500, easing: "cubic-bezier(.2,.9,.3,1.4)" });
+      cx.globalCompositeOperation = "source-over";
     }
 
-    // ================== Escena: ciudad en ruinas procedural ==================
-    const sceneFx = $("sceneFx"), sctx = sceneFx.getContext("2d");
-    const windows = [];
-    function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
-    function buildCity() {
-      const NS = "http://www.w3.org/2000/svg", R = rng(1984);
-      const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+    // ================= Inicio: ciudad reclamada por la naturaleza =================
+    function prng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+    function buildScene() {
+      const NS = "http://www.w3.org/2000/svg", R = prng(2013);
+      const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); parent.appendChild(e); return e; };
       const layers = [
-        { el: $("farLayer"), base: 470, minH: 120, maxH: 260, minW: 34, maxW: 70, fill: "#122019", winA: .25, n: 13 },
-        { el: $("midLayer"), base: 500, minH: 150, maxH: 330, minW: 50, maxW: 95, fill: "#0e1913", winA: .5, n: 9 },
-        { el: $("nearLayer"), base: 530, minH: 170, maxH: 380, minW: 70, maxW: 130, fill: "#09110c", winA: .8, n: 6 }
+        { g: $("far"), base: 860, h: [260, 520], w: [70, 140], fill: "#3b4231", vine: "#4d5a35", win: 0 },
+        { g: $("mid"), base: 890, h: [300, 640], w: [110, 200], fill: "#262c1f", vine: "#3f5a2c", win: .04 },
+        { g: $("near"), base: 930, h: [300, 600], w: [160, 260], fill: "#151a12", vine: "#35532a", win: .06 }
       ];
       layers.forEach((L, li) => {
-        let x = -30;
-        for (let b = 0; b < L.n && x < 640; b++) {
-          const w = L.minW + R() * (L.maxW - L.minW), h = L.minH + R() * (L.maxH - L.minH);
-          const top = L.base - h, tilt = (R() - .5) * (li === 2 ? 8 : 4);
-          // Techo roto: línea irregular
-          let d = `M${x} ${L.base} L${x} ${top + R() * 20}`;
-          const segs = 3 + (R() * 4 | 0);
-          for (let s = 1; s <= segs; s++) d += ` L${x + w * s / segs} ${top + (R() < .45 ? R() * h * .35 : R() * 14)}`;
-          d += ` L${x + w} ${L.base} Z`;
-          const g = mk("g", { transform: `rotate(${tilt} ${x + w / 2} ${L.base})` }, L.el);
-          mk("path", { d, fill: L.fill }, g);
-          // Ventanas
-          const cols = Math.max(2, (w / 14) | 0), rows = Math.max(3, (h / 18) | 0);
+        let x = -80;
+        while (x < 1680) {
+          const w = L.w[0] + R() * (L.w[1] - L.w[0]), h = L.h[0] + R() * (L.h[1] - L.h[0]), top = L.base - h;
+          const tilt = (R() - .5) * (li === 2 ? 7 : 3);
+          let d = `M${x.toFixed(1)} ${L.base} L${x.toFixed(1)} ${(top + R() * 30).toFixed(1)}`;
+          const cuts = 3 + (R() * 4 | 0);
+          for (let i = 1; i <= cuts; i++) d += ` L${(x + w * i / cuts).toFixed(1)} ${(top + (R() < .4 ? R() * h * .3 : R() * 20)).toFixed(1)}`;
+          d += ` L${(x + w).toFixed(1)} ${L.base} Z`;
+          const g = el("g", { transform: `rotate(${tilt.toFixed(2)} ${(x + w / 2).toFixed(1)} ${L.base})` }, L.g);
+          el("path", { d, fill: L.fill }, g);
+          const cols = Math.max(2, (w / 26) | 0), rows = Math.max(4, (h / 34) | 0);
           for (let r = 2; r < rows; r++) for (let c = 0; c < cols; c++) {
-            if (R() < .35) continue;
-            const wx = x + 6 + c * ((w - 12) / cols), wy = top + 16 + r * ((h - 20) / rows);
-            if (wy < top + h * .3 && R() < .5) continue;
-            const lit = R() < .12;
-            const rect = mk("rect", { x: wx.toFixed(1), y: wy.toFixed(1), width: ((w - 12) / cols * .55).toFixed(1), height: 6, fill: lit ? `rgba(240,191,85,${L.winA * .8})` : `rgba(160,200,140,${L.winA * .08})`, class: "win" }, g);
-            if (lit || R() < .06) windows.push({ el: rect, a: L.winA, lit, ph: R() * 10 });
+            if (R() < .25) continue;
+            const glow = R() < L.win;
+            el("rect", { x: (x + 10 + c * ((w - 20) / cols)).toFixed(1), y: (top + 30 + r * ((h - 40) / rows)).toFixed(1), width: ((w - 20) / cols * .5).toFixed(1), height: 12, fill: glow ? "rgba(233,181,95,.5)" : "rgba(0,0,0,.28)" }, g);
           }
-          // Enredaderas colgando desde el techo
-          if (R() < .8) {
-            const vines = 1 + (R() * 3 | 0);
-            for (let v = 0; v < vines; v++) {
-              const vx = x + R() * w, vy = top + R() * 30, len = 40 + R() * (h * .6);
-              let vd = `M${vx.toFixed(1)} ${vy.toFixed(1)}`;
-              for (let k = 1; k <= 5; k++) vd += ` Q${(vx + (R() - .5) * 26).toFixed(1)} ${(vy + len * (k - .5) / 5).toFixed(1)} ${(vx + (R() - .5) * 10).toFixed(1)} ${(vy + len * k / 5).toFixed(1)}`;
-              const p = mk("path", { d: vd, class: "vine", "stroke-width": (1 + li * .8).toFixed(1) }, g);
-              p.style.setProperty("--len", Math.ceil(len * 1.4)); p.style.animationDelay = (1.2 + R() * 2.5).toFixed(2) + "s";
-              p.style.stroke = li === 2 ? "#4e7d43" : li === 1 ? "#365c30" : "#28442a";
-            }
+          el("path", { d: `M${x.toFixed(1)} ${(top + 14).toFixed(1)} q ${(w / 2).toFixed(1)} ${(-4 - R() * 6).toFixed(1)} ${w.toFixed(1)} ${(R() * 6).toFixed(1)}`, stroke: L.vine, "stroke-width": 3 + li * 2, fill: "none", "stroke-linecap": "round", opacity: .8 }, g);
+          const vines = 2 + (R() * 4 | 0);
+          for (let v = 0; v < vines; v++) {
+            const vx = x + R() * w, vy = top + R() * 30, len = 80 + R() * h * .7;
+            let vd = `M${vx.toFixed(1)} ${vy.toFixed(1)}`;
+            for (let k = 1; k <= 6; k++) vd += ` Q${(vx + (R() - .5) * 40).toFixed(1)} ${(vy + len * (k - .5) / 6).toFixed(1)} ${(vx + (R() - .5) * 14).toFixed(1)} ${(vy + len * k / 6).toFixed(1)}`;
+            const p = el("path", { d: vd, stroke: L.vine, "stroke-width": (2 + li * 1.6).toFixed(1), fill: "none", "stroke-linecap": "round" }, g);
+            if (!REDUCED) { const L2 = Math.ceil(len * 1.5); p.style.strokeDasharray = L2; p.style.strokeDashoffset = L2; p.style.transition = `stroke-dashoffset ${(3 + R() * 3).toFixed(2)}s cubic-bezier(.3,.7,.2,1) ${(1.5 + R() * 2.5).toFixed(2)}s`; p.classList.add("vine"); }
           }
-          x += w + R() * (li === 2 ? 40 : 14);
+          x += w + R() * (li === 2 ? 120 : 30);
         }
       });
-      // Árboles y maleza al frente
-      const ground = $("groundLayer");
+      const gr = $("ground");
+      for (let i = 0; i < 16; i++) {
+        const g = el("g", { transform: `translate(${(R() * 1600).toFixed(1)} ${(915 + R() * 15).toFixed(1)}) scale(${(.7 + R() * 1.1).toFixed(2)})` }, gr);
+        el("path", { d: "M-4 0 L-2 -110 L2 -110 L4 0 Z", fill: "#0d110b" }, g);
+        for (let k = 0; k < 6; k++) el("ellipse", { cx: ((R() - .5) * 80).toFixed(1), cy: (-110 - R() * 70).toFixed(1), rx: (28 + R() * 30).toFixed(1), ry: (20 + R() * 22).toFixed(1), fill: ["#141c10", "#18210f", "#1d2913"][k % 3] }, g);
+      }
+      for (let i = 0; i < 160; i++) {
+        const gx = R() * 1640 - 20, gy = 905 + R() * 60, gh = 14 + R() * 40;
+        el("path", { d: `M${gx.toFixed(1)} ${gy.toFixed(1)} q ${((R() - .5) * 16).toFixed(1)} ${(-gh / 2).toFixed(1)} ${((R() - .5) * 14).toFixed(1)} ${(-gh).toFixed(1)}`, stroke: R() < .5 ? "#2b3b1e" : "#3d5127", "stroke-width": 2, fill: "none" }, gr);
+      }
+      const bg = $("birds");
       for (let i = 0; i < 9; i++) {
-        const tx = R() * 600, ty = 520 + R() * 10, s = .6 + R() * .9;
-        const g = mk("g", { transform: `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${s.toFixed(2)})` }, ground);
-        mk("path", { d: "M0 0 L-3 -60 L3 -60 Z", fill: "#0b140d" }, g);
-        for (let k = 0; k < 4; k++) mk("ellipse", { cx: ((R() - .5) * 40).toFixed(1), cy: (-60 - R() * 40).toFixed(1), rx: (16 + R() * 18).toFixed(1), ry: (12 + R() * 12).toFixed(1), fill: k % 2 ? "#13251a" : "#0f1d14" }, g);
+        const b = el("path", { d: "M-8 0 Q-4 -5 0 0 Q4 -5 8 0", stroke: "#2a2a22", "stroke-width": 2, fill: "none" }, bg);
+        birds.push({ el: b, ox: 900 + i * 38 + R() * 30, oy: 300 + (i % 3) * 22 + R() * 20, ph: R() * 6 });
       }
-      for (let i = 0; i < 70; i++) {
-        const gx = R() * 620 - 10, gy = 510 + R() * 40, gh = 8 + R() * 22;
-        mk("path", { d: `M${gx.toFixed(1)} ${gy.toFixed(1)} q ${((R() - .5) * 10).toFixed(1)} ${(-gh / 2).toFixed(1)} ${((R() - .5) * 8).toFixed(1)} ${(-gh).toFixed(1)}`, stroke: R() < .5 ? "#1f3a22" : "#2c4d2a", "stroke-width": 1.4, fill: "none" }, ground);
-      }
+      requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".vine").forEach(v => v.style.strokeDashoffset = 0)));
     }
-    // Parallax de la escena según el puntero
-    const scene = $("scene"), sceneLayers = [...document.querySelectorAll(".scene .layer")];
-    let sceneTarget = { x: 0, y: 0 }, sceneNow = { x: 0, y: 0 };
-    if (FINE_POINTER && !REDUCED) {
-      scene.addEventListener("pointermove", e => { const r = scene.getBoundingClientRect(); sceneTarget.x = (e.clientX - r.left) / r.width - .5; sceneTarget.y = (e.clientY - r.top) / r.height - .5; });
-      scene.addEventListener("pointerleave", () => { sceneTarget.x = 0; sceneTarget.y = 0; });
+    const rays = $("rays"), rx = rays.getContext("2d"); let RW = 0, RH = 0, dust = [];
+    const birds = [];
+    function resizeRays() {
+      const r = $("scene").getBoundingClientRect(); RW = r.width; RH = r.height;
+      rays.width = RW * DPR; rays.height = RH * DPR; rx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      dust = REDUCED ? [] : Array.from({ length: 120 }, () => ({ x: rnd(0, RW), y: rnd(0, RH), z: Math.random(), ph: rnd(0, 6.28) }));
     }
-    let sceneW = 0, sceneH = 0, rain = [];
-    function resizeScene() {
-      const r = scene.getBoundingClientRect(); sceneW = r.width; sceneH = r.height;
-      sceneFx.width = sceneW * DPR; sceneFx.height = sceneH * DPR; sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      rain = REDUCED ? [] : Array.from({ length: 90 }, () => ({ x: Math.random() * sceneW, y: Math.random() * sceneH, l: 6 + Math.random() * 14, v: 4 + Math.random() * 5 }));
-    }
-    let sceneVisible = true;
-    function drawScene(t) {
-      sceneNow.x = lerp(sceneNow.x, sceneTarget.x, .06); sceneNow.y = lerp(sceneNow.y, sceneTarget.y, .06);
-      const sy = clamp(scrollY / 600, 0, 1);
-      for (const L of sceneLayers) { const d = +L.dataset.depth; L.style.transform = `translate(${(-sceneNow.x * d).toFixed(2)}px, ${(-sceneNow.y * d * .5 + sy * d * 1.2).toFixed(2)}px)`; }
-      if (!sceneVisible) return;
-      sctx.clearRect(0, 0, sceneW, sceneH);
-      // Lluvia fina con viento
-      sctx.strokeStyle = "rgba(170,200,180,.16)"; sctx.lineWidth = 1; sctx.beginPath();
-      for (const d of rain) { d.y += d.v; d.x -= d.v * .25; if (d.y > sceneH) { d.y = -20; d.x = Math.random() * (sceneW + 60); } sctx.moveTo(d.x, d.y); sctx.lineTo(d.x + d.l * .25, d.y - d.l); }
-      sctx.stroke();
-      // Ventanas que parpadean según el estado del servidor
-      const st = document.body.dataset.state;
-      if ((t | 0) % 4 === 0) for (const w of windows) {
-        let on = w.lit;
-        if (st === "on") on = w.lit || Math.sin(t * .0005 + w.ph) > .2;
-        else if (st === "starting") on = Math.sin(t * .006 + w.ph * 3) > .3;
-        else if (st === "stopping") on = w.lit && Math.sin(t * .01 + w.ph) > 0;
-        const fl = on && Math.random() < .004 ? .2 : 1;
-        w.el.setAttribute("fill", on ? `rgba(240,191,85,${(w.a * .85 * fl).toFixed(2)})` : `rgba(160,200,140,${(w.a * .08).toFixed(2)})`);
+    const par = { x: 0, y: 0, tx: 0, ty: 0 };
+    const sceneLayers = [...document.querySelectorAll(".hero-scene .layer")];
+    let heroVisible = true;
+    function drawHero(t) {
+      par.x = lerp(par.x, par.tx, .05); par.y = lerp(par.y, par.ty, .05);
+      const sc = clamp(scrollY / innerHeight, 0, 1.2);
+      if (!heroVisible) return;
+      for (const L of sceneLayers) { const d = +L.dataset.depth; L.style.transform = `translate(${(-par.x * d).toFixed(2)}px, ${(-par.y * d * .4 + sc * d * 2.4).toFixed(2)}px)`; }
+      const bx = (t * .02) % 2200 - 600;
+      for (const b of birds) {
+        const flap = Math.sin(t * .012 + b.ph) * 4;
+        b.el.setAttribute("d", `M-8 0 Q-4 ${(-flap).toFixed(1)} 0 0 Q4 ${(-flap).toFixed(1)} 8 0`);
+        b.el.setAttribute("transform", `translate(${(b.ox - bx).toFixed(1)} ${(b.oy + Math.sin(t * .001 + b.ph) * 6).toFixed(1)})`);
       }
-    }
-
-    // ================== Radar ==================
-    const radar = $("radar"), rctx = radar.getContext("2d"); let RS = 0;
-    const blips = Array.from({ length: 7 }, () => ({ a: Math.random() * 6.283, r: .25 + Math.random() * .7, seen: 0 }));
-    function resizeRadar() { const r = radar.getBoundingClientRect(); RS = r.width; radar.width = RS * DPR; radar.height = RS * DPR; rctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
-    function drawRadar(t) {
-      if (!RS) return;
-      const c = RS / 2, R = c - 6, st = document.body.dataset.state;
-      const col = st === "on" ? "182,227,154" : st === "starting" || st === "stopping" ? "240,191,85" : st === "unknown" ? "224,89,74" : "141,156,137";
-      rctx.clearRect(0, 0, RS, RS);
-      rctx.strokeStyle = `rgba(${col},.18)`; rctx.lineWidth = 1;
-      for (let i = 1; i <= 4; i++) { rctx.beginPath(); rctx.arc(c, c, R * i / 4, 0, 6.283); rctx.stroke(); }
-      rctx.beginPath(); rctx.moveTo(c - R, c); rctx.lineTo(c + R, c); rctx.moveTo(c, c - R); rctx.lineTo(c, c + R); rctx.stroke();
-      const speed = st === "starting" || st === "stopping" ? .004 : .0012;
-      const a = (t * speed) % 6.283;
-      if (rctx.createConicGradient) {
-        const g = rctx.createConicGradient(a - 1.2, c, c);
-        g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.19, `rgba(${col},.35)`); g.addColorStop(.191, `rgba(${col},0)`);
-        rctx.fillStyle = g; rctx.beginPath(); rctx.moveTo(c, c); rctx.arc(c, c, R, 0, 6.283); rctx.fill();
+      rx.clearRect(0, 0, RW, RH);
+      const sx = RW * .78, sy = -RH * .05;
+      rx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI * .62 + i * .09 + Math.sin(t * .0002 + i) * .02, spread = .025 + (i % 3) * .012;
+        const alpha = .035 + (Math.sin(t * .0006 + i * 1.7) * .5 + .5) * .04;
+        const g = rx.createLinearGradient(sx, sy, sx + Math.cos(a) * RH * 1.4, sy + Math.sin(a) * RH * 1.4);
+        g.addColorStop(0, `rgba(255,226,160,${(alpha * 2).toFixed(3)})`); g.addColorStop(1, "rgba(255,226,160,0)");
+        rx.fillStyle = g; rx.beginPath(); rx.moveTo(sx, sy);
+        rx.lineTo(sx + Math.cos(a - spread) * RH * 1.6, sy + Math.sin(a - spread) * RH * 1.6);
+        rx.lineTo(sx + Math.cos(a + spread) * RH * 1.6, sy + Math.sin(a + spread) * RH * 1.6); rx.closePath(); rx.fill();
       }
-      rctx.strokeStyle = `rgba(${col},.9)`; rctx.lineWidth = 1.5; rctx.beginPath(); rctx.moveTo(c, c); rctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R); rctx.stroke();
-      // Ecos (infectados / supervivientes) que se iluminan al pasar el barrido
-      for (const b of blips) {
-        const diff = ((a - b.a) % 6.283 + 6.283) % 6.283;
-        if (diff < .05) b.seen = 1; b.seen *= .985; b.a += .0004;
-        if (b.seen < .02) continue;
-        rctx.fillStyle = `rgba(${b.r > .7 ? "224,89,74" : col},${b.seen})`;
-        rctx.beginPath(); rctx.arc(c + Math.cos(b.a) * R * b.r, c + Math.sin(b.a) * R * b.r, 2.5 + b.seen * 2, 0, 6.283); rctx.fill();
+      for (const p of dust) {
+        p.x += Math.sin(t * .0004 + p.ph) * .15 - .05; p.y += Math.cos(t * .0003 + p.ph) * .1 + .04 * p.z;
+        if (p.y > RH) p.y = 0; if (p.x < 0) p.x = RW;
+        const tw = Math.sin(t * .0025 + p.ph) * .5 + .5;
+        rx.fillStyle = `rgba(255,232,180,${((.08 + tw * .3) * p.z).toFixed(3)})`; rx.beginPath(); rx.arc(p.x, p.y, .6 + p.z * 1.6, 0, 6.283); rx.fill();
       }
-      // El refugio en el centro
-      const pulse = st === "on" ? (Math.sin(t * .004) * .5 + .5) : .2;
-      rctx.fillStyle = `rgba(${col},${.4 + pulse * .6})`; rctx.beginPath(); rctx.arc(c, c, 5 + pulse * 3, 0, 6.283); rctx.fill();
-      if (st === "on") { rctx.strokeStyle = `rgba(${col},${1 - (t % 1600) / 1600})`; rctx.beginPath(); rctx.arc(c, c, 6 + (t % 1600) / 1600 * R * .5, 0, 6.283); rctx.stroke(); }
-      rctx.fillStyle = `rgba(${col},.7)`; rctx.font = "500 10px 'DM Mono', monospace"; rctx.textAlign = "center";
-      rctx.fillText(st === "on" ? "REFUGIO EN LÍNEA" : st === "off" ? "SIN SEÑAL DEL REFUGIO" : st === "unknown" ? "ENLACE PERDIDO" : "SINTONIZANDO…", c, RS - 12);
+      rx.globalCompositeOperation = "source-over";
     }
 
-    // ================== Interacciones: linterna, tilt, botones magnéticos ==================
+    // ================= Interacciones =================
     addEventListener("pointermove", e => {
-      pointer.tx = e.clientX; pointer.ty = e.clientY; pointer.active = true;
-      document.documentElement.style.setProperty("--mx", e.clientX + "px");
-      document.documentElement.style.setProperty("--my", e.clientY + "px");
+      ptr.tx = e.clientX; ptr.ty = e.clientY; if (!ptr.on) { ptr.x = e.clientX; ptr.y = e.clientY; } ptr.on = true;
+      document.documentElement.style.setProperty("--mx", e.clientX + "px"); document.documentElement.style.setProperty("--my", e.clientY + "px");
+      if (FINE && !REDUCED) { par.tx = e.clientX / innerWidth - .5; par.ty = e.clientY / innerHeight - .5; }
     }, { passive: true });
-    document.addEventListener("pointerleave", () => { pointer.active = false; });
-    if (FINE_POINTER && !REDUCED) {
-      document.querySelectorAll(".tilt").forEach(card => {
-        card.addEventListener("pointermove", e => {
-          const r = card.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
-          card.style.transform = `perspective(900px) rotateX(${((.5 - py) * 6).toFixed(2)}deg) rotateY(${((px - .5) * 8).toFixed(2)}deg) translateZ(0)`;
-          card.style.setProperty("--gx", (px * 100).toFixed(1) + "%"); card.style.setProperty("--gy", (py * 100).toFixed(1) + "%");
-        });
-        card.addEventListener("pointerleave", () => { card.style.transform = ""; });
+    document.addEventListener("pointerleave", () => { ptr.on = false; });
+    if (FINE && !REDUCED) {
+      document.querySelectorAll(".tilt").forEach(c => {
+        c.addEventListener("pointermove", e => { const r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+          c.style.transform = `perspective(1000px) rotateX(${((.5 - py) * 5).toFixed(2)}deg) rotateY(${((px - .5) * 7).toFixed(2)}deg)`; });
+        c.addEventListener("pointerleave", () => { c.style.transform = ""; });
       });
-      document.querySelectorAll(".magnetic").forEach(b => {
-        b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
-          b.style.transform = `translate(${((x / r.width - .5) * 10).toFixed(1)}px, ${((y / r.height - .5) * 8).toFixed(1)}px)`; });
-        b.addEventListener("pointerleave", () => { b.style.transform = ""; });
-      });
+      document.querySelectorAll(".plate").forEach(p => p.addEventListener("pointermove", e => { const r = p.getBoundingClientRect(); p.style.setProperty("--px", (e.clientX - r.left) + "px"); p.style.setProperty("--py", (e.clientY - r.top) + "px"); }));
     }
-    document.querySelectorAll(".btn").forEach(b => {
-      b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(); b.style.setProperty("--bx", (e.clientX - r.left) + "px"); b.style.setProperty("--by", (e.clientY - r.top) + "px"); });
-      b.addEventListener("click", e => {
-        const r = b.getBoundingClientRect(), size = Math.max(r.width, r.height), s = document.createElement("span");
-        s.className = "ripple"; s.style.width = s.style.height = size + "px"; s.style.left = (e.clientX - r.left - size / 2) + "px"; s.style.top = (e.clientY - r.top - size / 2) + "px";
-        b.appendChild(s); setTimeout(() => s.remove(), 700);
-      });
-    });
-
-    // Revelado con IntersectionObserver + navegación activa
-    const io = new IntersectionObserver(entries => entries.forEach(en => {
+    const io = new IntersectionObserver(es => es.forEach(en => {
       if (!en.isIntersecting) return;
       en.target.classList.add("in");
-      if (en.target.hasAttribute("data-scramble-on-view")) scramble(en.target, 1800);
+      en.target.querySelectorAll(".checklist li").forEach((li, i) => setTimeout(() => li.classList.add("ticked"), 900 + i * 380));
       io.unobserve(en.target);
-    }), { threshold: .14 });
-    document.querySelectorAll(".reveal").forEach(el => io.observe(el));
-    const navLinks = [...document.querySelectorAll(".nav a")];
-    const navIo = new IntersectionObserver(entries => entries.forEach(en => {
-      if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
-    }), { rootMargin: "-45% 0px -50% 0px" });
-    ["servidor", "instalacion", "estado"].forEach(id => navIo.observe($(id)));
-    new IntersectionObserver(([en]) => { sceneVisible = en.isIntersecting; }).observe(scene);
-
-    // Barra de progreso de scroll
-    addEventListener("scroll", () => {
+    }), { threshold: .15 });
+    document.querySelectorAll(".rv").forEach(el => io.observe(el));
+    // La cita se ilumina palabra por palabra al hacer scroll
+    (function splitQuote() {
+      const walk = node => [...node.childNodes].forEach(n => {
+        if (n.nodeType === 3) { const frag = document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) { frag.append(w); return; } const s = document.createElement("span"); s.className = "word"; s.textContent = w; frag.append(s); }); n.replaceWith(frag); }
+        else walk(n);
+      });
+      walk($("quote").querySelector("p"));
+    })();
+    const words = [...document.querySelectorAll(".quote .word")];
+    function updateQuote() {
+      const r = $("quote").getBoundingClientRect(), p = clamp((innerHeight * .85 - r.top) / (innerHeight * .45), 0, 1);
+      const n = REDUCED ? words.length : Math.round(p * words.length);
+      words.forEach((w, i) => w.classList.toggle("on", i < n));
+    }
+    const navs = [...document.querySelectorAll(".links a")];
+    const nio = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) navs.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
+    ["generador", "suministros", "radio"].forEach(id => nio.observe($(id)));
+    new IntersectionObserver(([en]) => { heroVisible = en.isIntersecting; }).observe($("inicio"));
+    function onScroll() {
       const max = document.documentElement.scrollHeight - innerHeight;
-      $("scrollProgress").style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-    }, { passive: true });
-
-    // Coordenadas que "derivan" en la escena
-    setInterval(() => {
-      if (document.hidden) return;
-      const lat = (40.4406 + (Math.random() - .5) * .002).toFixed(4), lon = (79.9959 + (Math.random() - .5) * .002).toFixed(4);
-      $("coords").textContent = `${lat}° N · ${lon}° W`;
-    }, 2400);
-
-    // ================== Bucle principal de animación ==================
-    let running = true;
-    function frame(t) {
-      if (running) { drawFx(t); drawScene(t); drawRadar(t); }
-      requestAnimationFrame(frame);
+      $("progress").style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      $("bar").classList.toggle("solid", scrollY > 40);
+      updateQuote();
     }
-    document.addEventListener("visibilitychange", () => {
-      running = !document.hidden;
-      if (!document.hidden) syncAws({ quiet: true });
-    });
-    let resizeTimer;
-    addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resizeFx(); resizeScene(); resizeRadar(); }, 120); });
+    addEventListener("scroll", onScroll, { passive: true });
 
-    // ================== Arranque ==================
-    async function bootSequence() {
-      const lines = [
-        "INICIALIZANDO RED DE LAS LUCIÉRNAGAS…",
-        "ENLACE CIFRADO CON <b>AWS us-east-2</b> ……… OK",
-        "ESCANEANDO ESPORAS CORDYCEPS ……… <b>NIVEL ALTO</b>",
-        "LOCALIZANDO REFUGIO <b>mythos.purga.tech</b> ……… OK",
-        "BUSCA LA LUZ."
-      ];
-      const box = $("bootLines");
-      let seen = false; try { seen = !!sessionStorage.getItem("kairosBoot"); } catch {}
-      if (REDUCED || seen) { $("boot").classList.add("done"); return; }
-      lines.forEach((l, i) => { const d = document.createElement("div"); d.className = "boot-line"; d.innerHTML = l; d.style.animationDelay = (i * .28) + "s"; box.appendChild(d); });
-      const bar = document.createElement("div"); bar.className = "boot-bar"; bar.innerHTML = "<i></i>"; box.appendChild(bar);
-      $("boot").addEventListener("click", () => $("boot").classList.add("done"));
-      await sleep(1900);
-      $("boot").classList.add("done");
-      try { sessionStorage.setItem("kairosBoot", "1"); } catch {}
-    }
+    // ================= Bucle =================
+    let visible = true;
+    function frame(t) { if (visible) { drawWorld(t); drawHero(t); drawGauge(t); } requestAnimationFrame(frame); }
+    document.addEventListener("visibilitychange", () => { visible = !document.hidden; if (visible) listen({ quiet: true }); });
+    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(resize, 150); });
 
-    setTimeout(() => $("boot").classList.add("done"), 4000);
-    buildCity(); resizeFx(); resizeScene(); resizeRadar(); renderUI();
+    // ================= Arranque =================
+    let entered = false;
+    function enter() { if (entered) return; entered = true; $("intro").classList.add("gone"); setTimeout(() => $("title").classList.add("show"), 250); }
+    let seen = false; try { seen = !!sessionStorage.getItem("purgaIntro"); } catch {}
+    if (REDUCED || seen) enter();
+    else { $("intro").addEventListener("click", enter); setTimeout(enter, 3800); try { sessionStorage.setItem("purgaIntro", "1"); } catch {} }
+    setTimeout(enter, 6000);
+
+    buildScene(); resize(); render(); onScroll();
     requestAnimationFrame(frame);
-    bootSequence().then(() => document.querySelectorAll("[data-scramble]").forEach((el, i) => setTimeout(() => scramble(el, 1300 + i * 300), i * 250)));
-    logEvent(DEMO ? "Modo demostración: no se envía nada a AWS." : "Consultando frecuencia del refugio en AWS us-east-2…", "warn");
-    syncAws();
-    setInterval(() => { if (!document.hidden && !state.pollInFlight) syncAws({ quiet: true }); }, 30000);
+    journal(DEMO ? "Simulación: nada de lo que hagas aquí llega al refugio real." : "Encendiendo la radio. Buscando la frecuencia del refugio…", "warn");
+    listen();
+    setInterval(() => { if (!document.hidden && !S.polling) listen({ quiet: true }); }, 30000);
   })();
   </script>
 </body>
