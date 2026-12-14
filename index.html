@@ -3,1263 +3,1165 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090e0b">
-  <meta name="description" content="THE LAST OF US // La Purga. Prepara tu equipo, activa el refugio y sobrevive a la infección por Cordyceps.">
+  <meta name="theme-color" content="#06090a">
+  <meta name="description" content="THE LAST OF US // La Purga. Enciende el refugio, consigue los suministros y sobrevive. Servidor Minecraft Forge 1.20.1.">
   <title>THE LAST OF US // LA PURGA — Protocolo de Supervivencia</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    @property --border-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-
     :root {
-      color-scheme: dark;
-      --bg: #080c09;
-      --bg-2: #0f1611;
-      --panel: rgba(16, 23, 18, .92);
-      --panel-2: rgba(22, 31, 24, .96);
-      --panel-soft: rgba(20, 29, 22, .74);
-      --line: rgba(163, 188, 144, .16);
-      --line-strong: rgba(227, 179, 76, .38);
+      --bg: #05080a;
+      --bg2: #0b1210;
+      --ink: #e7efe2;
+      --muted: #8d9c89;
+      --dim: #56635a;
+      --line: rgba(160, 200, 140, .14);
       --green: #7da36b;
-      --green-bright: #a9cf92;
-      --green-deep: #3d5935;
-      --gold: #e3b34c;
-      --rust: #b85838;
-      --text: #eceae0;
-      --muted: #9da496;
-      --dim: #687363;
-      --red: #c95244;
-      --amber: #e3b34c;
-      --mono: 'DM Mono', monospace;
+      --green-bright: #b6e39a;
+      --gold: #f0bf55;
+      --amber: #e3a33c;
+      --red: #e0594a;
+      --glass: rgba(12, 20, 17, .62);
+      --mono: 'DM Mono', ui-monospace, monospace;
       --pixel: 'Press Start 2P', monospace;
       --sans: 'Space Grotesk', system-ui, sans-serif;
-      --shadow: 0 26px 70px rgba(0, 0, 0, .48);
-      --ease: cubic-bezier(.2, .8, .2, 1);
+      --mx: 50vw; --my: 40vh;
+      --state: #8d9c89;
+      --state-glow: rgba(141, 156, 137, .35);
     }
+    body[data-state="on"] { --state: #b6e39a; --state-glow: rgba(182, 227, 154, .45); }
+    body[data-state="starting"], body[data-state="stopping"] { --state: #f0bf55; --state-glow: rgba(240, 191, 85, .45); }
+    body[data-state="unknown"] { --state: #e0594a; --state-glow: rgba(224, 89, 74, .4); }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; scroll-padding-top: 28px; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
-      min-height: 100vh;
-      overflow-x: hidden;
-      isolation: isolate;
-      background: var(--bg);
-      color: var(--text);
-      font: 15px/1.6 var(--sans);
-      -webkit-font-smoothing: antialiased;
+      margin: 0; min-height: 100vh; color: var(--ink); background: var(--bg);
+      font-family: var(--sans); overflow-x: hidden; -webkit-font-smoothing: antialiased;
     }
-    button, input { font: inherit; }
-    button { color: inherit; }
-    a { color: inherit; text-decoration: none; }
-    ::selection { color: #080d09; background: var(--gold); }
+    ::selection { background: var(--gold); color: #120d02; }
+    a { color: inherit; }
+    code { font-family: var(--mono); color: var(--green-bright); background: rgba(125,163,107,.12); padding: 1px 6px; border-radius: 5px; }
 
-    /* Barra de progreso superior */
-    .scroll-progress {
-      position: fixed; inset: 0 auto auto 0; width: 0%; height: 3px; z-index: 120;
-      background: linear-gradient(90deg, #4b6e42, #9bc284 52%, #e3b34c);
-      box-shadow: 0 0 18px rgba(227, 179, 76, .55); pointer-events: none;
-      transform-origin: left center;
-    }
-
-    /* Ambiente TLOU: ciudad invadida por vegetación, niebla húmeda y luz filtrada */
-    .world-bg {
-      position: fixed;
-      inset: 0;
-      z-index: -5;
-      overflow: hidden;
-      pointer-events: none;
+    /* ---------- Capas de fondo ---------- */
+    #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .bg-gradient {
+      position: fixed; inset: 0; z-index: -1;
       background:
-        radial-gradient(ellipse at 52% -8%, rgba(125, 163, 107, .17), transparent 46%),
-        radial-gradient(ellipse at 86% 36%, rgba(184, 88, 56, .11), transparent 34%),
-        radial-gradient(ellipse at 14% 72%, rgba(227, 179, 76, .08), transparent 38%),
-        linear-gradient(180deg, #131c15 0%, #0b110d 48%, #060907 100%);
+        radial-gradient(1200px 700px at 80% -10%, rgba(240,191,85,.10), transparent 60%),
+        radial-gradient(900px 600px at 0% 30%, rgba(90,140,80,.12), transparent 60%),
+        linear-gradient(180deg, #070b0c 0%, #05080a 50%, #030506 100%);
     }
-    .world-bg::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      opacity: .13;
-      background-image:
-        linear-gradient(rgba(169, 207, 146, .11) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(169, 207, 146, .11) 1px, transparent 1px);
-      background-size: 52px 52px;
-      mask-image: linear-gradient(to bottom, black, transparent 74%);
+    .flashlight {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: radial-gradient(circle 380px at var(--mx) var(--my), transparent 0%, rgba(2,4,4,.10) 45%, rgba(2,4,4,.62) 100%);
+      transition: opacity .6s;
     }
-    .world-bg::after {
-      content: "";
-      position: absolute;
-      inset: -30% -10%;
-      opacity: .36;
-      background: repeating-linear-gradient(
-        108deg,
-        transparent 0 95px,
-        rgba(176, 198, 160, .028) 105px 109px,
-        transparent 120px 230px
-      );
-      filter: blur(8px);
-      animation: spore-fog 26s linear infinite alternate;
+    .grain {
+      position: fixed; inset: -50%; z-index: 2; pointer-events: none; opacity: .07;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: grain 1.2s steps(6) infinite;
     }
-    .world-glow {
-      position: absolute;
-      width: 56vw;
-      height: 56vw;
-      max-width: 820px;
-      max-height: 820px;
-      border-radius: 50%;
-      left: 50%; top: -34vw;
-      transform: translateX(-50%);
-      background: rgba(133, 172, 106, .11);
-      filter: blur(95px);
-      animation: glow-breathe 12s ease-in-out infinite alternate;
-    }
-    .horizon {
-      position: absolute;
-      left: -4%; right: -4%; bottom: 0;
-      height: 38vh;
-      opacity: .68;
-      background: linear-gradient(180deg, transparent, rgba(4, 7, 5, .98));
-    }
-    /* Silueta de edificios en ruinas invadidos por musgo en el horizonte */
-    .horizon::before, .horizon::after {
-      content: "";
-      position: absolute;
-      bottom: 6%; width: 64%; height: 82%;
-      background: #0e1610;
-      clip-path: polygon(
-        0 100%, 0 52%, 6% 52%, 6% 24%, 13% 28%, 13% 46%, 19% 46%, 19% 14%,
-        27% 18%, 27% 40%, 34% 40%, 34% 10%, 42% 15%, 42% 48%, 51% 48%,
-        51% 22%, 59% 22%, 59% 54%, 68% 54%, 68% 30%, 77% 34%, 77% 50%,
-        88% 50%, 88% 38%, 100% 44%, 100% 100%
-      );
-    }
-    .horizon::before { left: -3%; transform: scale(.86); transform-origin: bottom left; opacity: .82; }
-    .horizon::after { right: -5%; transform: scale(.76) rotateY(180deg); transform-origin: bottom right; opacity: .55; }
-    .vignette {
-      position: absolute; inset: 0;
-      background: radial-gradient(ellipse at center, transparent 24%, rgba(2, 5, 3, .62) 100%);
-    }
-    #voxelCanvas {
-      position: fixed; inset: 0; z-index: -2;
-      width: 100%; height: 100%; pointer-events: none;
-      mix-blend-mode: screen;
-      opacity: .92;
-    }
-    .pointer-light {
-      position: fixed; width: 420px; height: 420px; border-radius: 50%;
-      left: 50%; top: 50%; transform: translate(-50%, -50%);
-      background: radial-gradient(circle, rgba(227, 179, 76, .09), rgba(125, 163, 107, .06) 42%, transparent 68%);
-      filter: blur(24px); z-index: -1; pointer-events: none;
-      will-change: left, top;
-    }
+    @keyframes grain { 0%{transform:translate(0,0)} 20%{transform:translate(-4%,3%)} 40%{transform:translate(3%,-2%)} 60%{transform:translate(-2%,-4%)} 80%{transform:translate(4%,2%)} 100%{transform:translate(0,0)} }
+    .scroll-progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 60; transform-origin: 0 50%; transform: scaleX(0);
+      background: linear-gradient(90deg, var(--green), var(--gold)); box-shadow: 0 0 14px rgba(240,191,85,.6); }
 
-    .container { width: min(1180px, calc(100% - 44px)); margin: 0 auto; position: relative; }
+    /* ---------- Intro ---------- */
+    .boot {
+      position: fixed; inset: 0; z-index: 100; background: #020303; display: grid; place-items: center;
+      transition: opacity .9s ease, visibility .9s;
+    }
+    .boot.done { opacity: 0; visibility: hidden; }
+    .boot-inner { width: min(520px, 86vw); font: 500 13px/1.9 var(--mono); color: var(--green); }
+    .boot-line { opacity: 0; transform: translateY(6px); animation: bootIn .35s forwards; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .boot-line b { color: var(--gold); font-weight: 500; }
+    .boot-bar { margin-top: 16px; height: 2px; background: rgba(125,163,107,.18); overflow: hidden; border-radius: 2px; }
+    .boot-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--gold)); animation: bootBar 1.6s .2s cubic-bezier(.7,0,.2,1) forwards; }
+    @keyframes bootIn { to { opacity: 1; transform: none; } }
+    @keyframes bootBar { to { width: 100%; } }
 
-    /* Barra superior */
+    /* ---------- Layout ---------- */
+    .container { position: relative; z-index: 3; width: min(1220px, 100% - 40px); margin: 0 auto; padding-bottom: 60px; }
+    .section { margin-top: 110px; }
+    .eyebrow { font: 500 11px var(--mono); letter-spacing: .26em; text-transform: uppercase; color: var(--gold); display: inline-flex; gap: 10px; align-items: center; }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: currentColor; opacity: .7; }
+    .section-title { font-size: clamp(28px, 4vw, 46px); line-height: 1.05; margin: 14px 0 10px; letter-spacing: -.02em; }
+    .section-sub { color: var(--muted); max-width: 640px; line-height: 1.6; margin: 0; }
+
+    /* ---------- Barra superior ---------- */
     .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 18px;
-      min-height: 82px; margin: 22px 0 48px; padding: 13px 18px 13px 15px;
-      border: 1px solid rgba(227, 179, 76, .22); border-radius: 4px;
-      background: rgba(11, 16, 12, .86); backdrop-filter: blur(22px);
-      box-shadow: 0 14px 44px rgba(0, 0, 0, .46), inset 0 1px 0 rgba(227, 179, 76, .08);
-      animation: drop-in .8s var(--ease) both;
+      position: sticky; top: 14px; z-index: 50; margin-top: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 14px 12px 18px; border-radius: 18px;
+      background: rgba(8, 13, 12, .55); border: 1px solid var(--line);
+      backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+      box-shadow: 0 18px 50px rgba(0,0,0,.35);
     }
-    .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
-    .brand-cube {
-      position: relative; flex: 0 0 48px; width: 48px; height: 48px;
-      display: grid; place-items: center; border-radius: 4px;
-      color: #111910;
-      background: linear-gradient(145deg, #e7be62, #998952 55%, #4d6342);
-      border: 1px solid rgba(242, 209, 128, .48);
-      box-shadow: 0 8px 28px rgba(227, 179, 76, .18), inset 0 2px 0 rgba(255,255,255,.32);
-    }
-    .brand-cube svg { width: 26px; height: 26px; display: block; }
-    .brand-name { font-weight: 700; letter-spacing: .1em; font-size: 14px; line-height: 1.25; }
-    .brand-sub { display: block; margin-top: 5px; color: #b59a64; font: 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-    .system-pill, .region-pill {
-      display: inline-flex; align-items: center; gap: 9px; padding: 9px 13px;
-      border: 1px solid var(--line); border-radius: 3px;
-      background: rgba(5, 10, 7, .58); color: var(--muted);
-      font: 10px var(--mono); letter-spacing: .04em; text-transform: uppercase;
-    }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); box-shadow: 0 0 0 4px rgba(104,115,99,.14); flex: 0 0 auto; }
-    .status-dot.online { background: var(--green-bright); box-shadow: 0 0 0 4px rgba(169,207,146,.14), 0 0 16px rgba(169,207,146,.55); }
-    .status-dot.busy { background: var(--amber); box-shadow: 0 0 0 4px rgba(227,179,76,.14); animation: pulse 1.2s infinite; }
-    .status-dot.error { background: var(--red); box-shadow: 0 0 0 4px rgba(201,82,68,.14); }
-    .sync-button {
-      width: 39px; height: 39px; display: grid; place-items: center;
-      border: 1px solid var(--line); border-radius: 3px; background: rgba(255,255,255,.035);
-      color: var(--gold); cursor: pointer; transition: .25s var(--ease);
-    }
-    .sync-button:hover { transform: rotate(35deg); background: rgba(227,179,76,.12); border-color: var(--line-strong); }
-
-    /* Hero */
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 9px;
-      color: var(--gold); font: 9px var(--pixel); letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-    .eyebrow::before { content: ""; width: 18px; height: 2px; background: var(--rust); box-shadow: 0 0 12px rgba(184,88,56,.6); }
-    .hero {
-      display: grid; grid-template-columns: 1.04fr .96fr; align-items: center;
-      gap: 42px; min-height: 465px; margin-bottom: 40px;
-    }
-    .hero-copy { padding: 8px 0 18px; animation: rise-in .9s .08s var(--ease) both; }
-    .hero-title {
-      margin: 22px 0 16px; font-size: clamp(38px, 5.6vw, 68px);
-      line-height: .98; letter-spacing: -.03em; font-weight: 700;
-      text-transform: uppercase;
-      text-shadow: 0 8px 30px rgba(0, 0, 0, .72);
-    }
-    .hero-title .title-green {
-      display: block; color: var(--green-bright);
-      text-shadow: 0 0 35px rgba(169, 207, 146, .16);
-    }
-    .hero-title .title-outline { display: block; color: #f0eee4; }
-    .hero-description { max-width: 530px; color: #b5baae; font-size: 16px; line-height: 1.75; }
-    .hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
-    .meta-tag {
-      display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px;
-      color: #c8ccb9; border: 1px solid var(--line); border-radius: 3px;
-      background: rgba(0, 0, 0, .3); font: 10px var(--mono);
-    }
-
-    /* Escena ilustrada TLOU: ruinas invadidas, luz dorada y colgante Luciérnaga */
-    .hero-scene {
-      min-height: 410px; position: relative; overflow: hidden; border-radius: 4px;
-      border: 1px solid rgba(227, 179, 76, .28);
-      background: linear-gradient(180deg, #253328 0%, #1d2a20 42%, #131c15 74%, #0a0f0b 100%);
-      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.1);
-      transform-style: preserve-3d; isolation: isolate;
-      animation: rise-in .95s .18s var(--ease) both;
-    }
-    .hero-scene::before {
-      content: ""; position: absolute; inset: 0; z-index: -1;
-      background:
-        radial-gradient(circle at 74% 22%, rgba(235, 193, 98, .28), transparent 28%),
-        linear-gradient(135deg, rgba(169, 207, 146, .08) 0%, transparent 45%, rgba(5, 9, 6, .78) 100%);
-      animation: scene-breath 7s ease-in-out infinite alternate;
-    }
-    .scene-sunbeam {
-      position: absolute; inset: -20% 5% 10% 35%;
-      background: linear-gradient(205deg, rgba(238, 199, 108, .17) 0%, rgba(169, 207, 146, .06) 45%, transparent 75%);
-      transform: skewX(-18deg);
-      pointer-events: none;
-    }
-    .scene-stars {
-      position: absolute; inset: 0; opacity: .65;
-      background-image:
-        radial-gradient(#e9dfc0 1px, transparent 1.6px),
-        radial-gradient(rgba(169, 207, 146, .65) 1px, transparent 1.5px);
-      background-size: 79px 67px, 113px 101px; background-position: 12px 17px, 40px 43px;
-      transform: translate3d(var(--parallax-x,0), var(--parallax-y,0), 0) scale(1.03);
-      animation: star-shimmer 9s ease-in-out infinite alternate;
-    }
-    .scene-moon {
-      position: absolute; width: 62px; height: 62px; right: 16%; top: 13%; border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #f5e5b8, #cdb57c);
-      box-shadow: 0 0 45px rgba(235, 196, 105, .34), 0 0 95px rgba(169, 207, 146, .14);
-      animation: moon-float 11s ease-in-out infinite;
-    }
-    .scene-ruins-svg {
-      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;
-    }
-    .scene-orb {
-      position: absolute; z-index: 5; width: 8px; height: 8px; left: 33%; top: 38%;
-      border-radius: 50%; background: #f2cf74;
-      box-shadow: 0 0 18px 5px rgba(242, 207, 116, .55);
-      animation: orb-drift 8s ease-in-out infinite;
-    }
-    .scene-orb.o2 { width: 5px; height: 5px; left: 66%; top: 53%; background: #b8e39c; box-shadow: 0 0 14px 4px rgba(184,227,156,.45); animation-delay: -2.7s; }
-    .scene-orb.o3 { width: 6px; height: 6px; left: 22%; top: 25%; animation-delay: -5.1s; }
-    .scene-caption {
-      position: absolute; left: 20px; right: 20px; bottom: 17px; z-index: 6;
-      display: flex; justify-content: space-between; align-items: end; gap: 12px;
-      color: rgba(236, 234, 224, .85); font: 9px var(--mono); letter-spacing: .08em; text-transform: uppercase;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, .75);
-    }
-    .scene-caption strong { display: block; color: #fff; font: 700 15px var(--sans); letter-spacing: .04em; text-transform: uppercase; }
-    .scene-coords { color: #d8c38a; }
-
-    /* Secciones y paneles */
-    .section { margin: 0 0 26px; }
-    .panel {
-      position: relative; overflow: hidden; border: 1px solid var(--line);
-      border-radius: 4px;
-      background: linear-gradient(145deg, rgba(22, 31, 24, .95), rgba(10, 15, 11, .94));
-      backdrop-filter: blur(18px);
-      box-shadow: var(--shadow), inset 0 1px 0 rgba(227, 179, 76, .05);
-      transform-style: preserve-3d;
-      transition: border-color .35s ease, box-shadow .45s ease, transform .45s cubic-bezier(.16,1,.3,1);
-    }
-    .panel::before {
-      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-      background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(169, 207, 146, .09), transparent 65%);
-      transition: opacity .35s ease;
-    }
-    .panel::after {
-      content: "[ ZONA DE CUARENTENA // FEDRA ]";
-      position: absolute; top: 14px; right: 18px; color: rgba(227, 179, 76, .28);
-      font: 8px var(--mono); letter-spacing: .12em; pointer-events: none;
-    }
-    .panel:hover { border-color: var(--line-strong); box-shadow: 0 28px 75px rgba(0, 0, 0, .52), 0 0 28px rgba(125, 163, 107, .08); }
-    .panel:hover::before { opacity: 1; }
-    .panel-content { position: relative; z-index: 1; }
-
-    /* Pipeline de estado */
-    .status-strip {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 26px;
-    }
-    .status-step {
-      min-width: 0; display: flex; align-items: center; gap: 12px; padding: 15px 16px;
-      background: rgba(15, 22, 17, .9); border: 1px solid var(--line); border-radius: 4px;
-      transition: .3s var(--ease);
-    }
-    .status-step.active { border-color: rgba(227, 179, 76, .52); background: rgba(58, 46, 21, .45); animation: step-pulse 2.4s ease-in-out infinite; }
-    .status-step.done { border-color: rgba(125, 163, 107, .44); background: rgba(38, 56, 35, .48); }
-    .step-number {
-      width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto;
-      border: 1px solid var(--line); border-radius: 3px; color: var(--muted); background: rgba(0,0,0,.22); font: 10px var(--mono);
-    }
-    .status-step.done .step-number { color: #0c140b; background: var(--green-bright); border-color: transparent; box-shadow: 0 0 0 5px rgba(169,207,146,.06), 0 0 20px rgba(169,207,146,.2); }
-    .status-step.active .step-number { color: #1f1706; background: var(--amber); border-color: transparent; }
-    .step-copy { min-width: 0; }
-    .step-copy small { display: block; color: var(--dim); font: 8px var(--mono); letter-spacing: .07em; text-transform: uppercase; }
-    .step-copy strong { display: block; overflow: hidden; color: #e8ece2; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-
-    /* Control y conexión */
-    .dashboard-grid { display: grid; grid-template-columns: .95fr 1.05fr; gap: 18px; margin-bottom: 26px; }
-    .control-panel, .connection-panel { padding: 25px; }
-    .panel-topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
-    .panel-title { font-size: 21px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; }
-    .panel-subtitle { margin-top: 6px; max-width: 430px; color: var(--muted); font-size: 12px; }
-    .server-badge {
-      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
-      padding: 8px 11px; border: 1px solid var(--line); border-radius: 3px;
-      background: rgba(0,0,0,.24); color: var(--muted); font: 9px var(--mono); white-space: nowrap; text-transform: uppercase;
-    }
-    .server-badge.on { color: var(--green-bright); border-color: rgba(125,163,107,.55); background: rgba(54,79,45,.32); animation: badge-breathe 3.2s ease-in-out infinite; }
-    .server-badge.starting, .server-badge.stopping { color: var(--amber); border-color: rgba(227,179,76,.38); }
-    .server-badge.unknown { color: var(--red); }
-    .control-note {
-      display: flex; align-items: flex-start; gap: 10px; margin: 17px 0 19px;
-      color: var(--muted); font-size: 11px; line-height: 1.55;
-    }
-    .control-note .note-icon { color: var(--gold); font-size: 15px; }
-    .button-row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .btn {
-      min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-      padding: 11px 17px; border-radius: 3px; border: 1px solid var(--line-strong);
-      background: rgba(255,255,255,.035); color: var(--text); font-size: 12px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: .055em;
-      cursor: pointer; position: relative; overflow: hidden; isolation: isolate;
-      transition: transform .22s var(--ease), box-shadow .25s ease, border-color .25s ease, background .25s ease, opacity .2s ease;
-    }
-    .btn::after, .copy-btn::after {
-      content: ""; position: absolute; z-index: -1; inset: -80% auto -80% -45%; width: 32%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
-      transform: translateX(-180%) rotate(18deg); transition: transform .8s cubic-bezier(.16,1,.3,1);
-      pointer-events: none;
-    }
-    .btn:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(227,179,76,.65); box-shadow: 0 9px 24px rgba(0,0,0,.28); }
-    .btn:hover:not(:disabled)::after, .copy-btn:hover:not(:disabled)::after { transform: translateX(560%) rotate(18deg); }
-    .btn:active:not(:disabled), .copy-btn:active:not(:disabled) { transform: translateY(1px) scale(.985); }
-    .btn:disabled { opacity: .38; cursor: not-allowed; filter: saturate(.5); }
-    .btn:focus-visible, .copy-btn:focus-visible, .sync-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-    .btn-primary {
-      flex: 1.2; color: #0e150c; border-color: transparent;
-      background: linear-gradient(135deg, #b5d694, #7da36b 65%, #567849);
-      box-shadow: 0 9px 26px rgba(93, 130, 77, .24), inset 0 1px 0 rgba(255,255,255,.35);
-    }
-    .btn-primary:hover:not(:disabled) { box-shadow: 0 12px 32px rgba(125, 163, 107, .35); border-color: transparent; }
-    .btn-danger { color: #e6988a; border-color: rgba(201,82,68,.45); background: rgba(97,34,28,.3); flex: .7; }
-    .btn-danger:hover:not(:disabled) { border-color: rgba(224,104,88,.78); background: rgba(122,42,35,.44); }
-    .btn-icon { width: 18px; height: 18px; display: inline-grid; place-items: center; font-size: 16px; }
-
-    .connection-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .address-card {
-      min-width: 0; min-height: 160px; padding: 17px; border-radius: 4px;
-      border: 1px solid var(--line); background: rgba(5, 9, 6, .55);
-      display: flex; flex-direction: column; justify-content: space-between; gap: 13px;
-      transition: .3s var(--ease);
-    }
-    .address-card.permanent {
-      position: relative; overflow: hidden;
-      border-color: rgba(125, 163, 107, .48);
-      background: linear-gradient(145deg, rgba(48, 70, 42, .32), rgba(5, 9, 6, .6));
-    }
-    .address-card.permanent::after {
-      content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
-      background: conic-gradient(from var(--border-angle,0deg), transparent 0 68%, rgba(227,179,76,.75) 78%, transparent 88% 100%);
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none;
-      animation: border-orbit 8s linear infinite;
-    }
-    .address-card:hover { transform: translateY(-3px); border-color: var(--line-strong); }
-    .address-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font: 9px var(--mono); text-transform: uppercase; letter-spacing: .055em; }
-    .fixed-tag { color: var(--gold); border: 1px solid rgba(227,179,76,.32); background: rgba(227,179,76,.1); padding: 4px 7px; border-radius: 2px; font-size: 8px; }
-    .address-value {
-      display: block; min-width: 0; overflow-wrap: anywhere; color: #f2f4ea;
-      font: 700 clamp(15px, 2vw, 20px) var(--mono); letter-spacing: -.04em;
-    }
-    .address-card.permanent .address-value { color: var(--green-bright); text-shadow: 0 0 25px rgba(169,207,146,.16); }
-    .address-hint { min-height: 32px; color: var(--dim); font-size: 10px; line-height: 1.45; }
-    .copy-btn {
-      align-self: flex-start; display: inline-flex; align-items: center; gap: 7px;
-      padding: 7px 10px; border: 1px solid var(--line); border-radius: 3px;
-      color: #dce6d4; background: rgba(255,255,255,.04); font: 9px var(--mono); cursor: pointer;
-      position: relative; overflow: hidden; isolation: isolate;
-      transition: .2s ease;
-    }
-    .copy-btn:hover:not(:disabled) { color: var(--gold); border-color: rgba(227,179,76,.45); background: rgba(227,179,76,.09); }
-    .copy-btn:disabled { opacity: .35; cursor: not-allowed; }
-    .connection-footnote { margin-top: 13px; color: var(--dim); font-size: 10px; line-height: 1.55; }
-
-    /* Instalación Forge y Paquete de suministros */
-    .prep-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 18px; margin-bottom: 26px; }
-    .pack-panel {
-      padding: 24px;
-      background: linear-gradient(145deg, rgba(46, 58, 38, .58), rgba(12, 18, 13, .95) 62%);
-      border-color: rgba(227, 179, 76, .34);
-    }
-    .pack-emblem {
-      width: 58px; height: 58px; display: grid; place-items: center; margin: 19px 0 17px;
-      border-radius: 4px; border: 1px solid rgba(227,179,76,.35);
-      background: linear-gradient(145deg, rgba(227,179,76,.22), rgba(77,105,63,.24));
-      color: var(--gold); font-size: 26px; box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
-    }
-    .pack-panel h3 { font-size: 24px; letter-spacing: -.03em; }
-    .pack-panel p { margin: 8px 0 19px; color: var(--muted); font-size: 12px; }
-    .pack-info { display: flex; align-items: center; gap: 8px; margin: 0 0 17px; color: #cfd9c4; font: 9px var(--mono); }
-    .pack-panel .btn, .steps-panel .btn { width: 100%; }
-    .steps-panel { padding: 24px; }
-    .install-list { display: grid; gap: 10px; margin-top: 18px; }
-    .install-row { display: flex; align-items: center; gap: 13px; padding: 12px 13px; border: 1px solid rgba(163,188,144,.14); border-radius: 3px; background: rgba(5, 9, 6, .52); }
-    .install-num { width: 27px; height: 27px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 3px; background: rgba(125,163,107,.16); color: var(--green-bright); font: 10px var(--mono); }
-    .install-row p { color: #c0cab9; font-size: 11px; }
-    .install-row code { color: var(--gold); font: 10px var(--mono); overflow-wrap: anywhere; }
-
-    /* Telemetría y consola */
-    .telemetry-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 18px; margin-bottom: 42px; }
-    .node-panel, .console-panel { padding: 23px; }
-    .spec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 18px; }
-    .spec-tile { min-width: 0; padding: 12px; border: 1px solid rgba(163,188,144,.14); border-radius: 3px; background: rgba(5, 9, 6, .52); }
-    .spec-tile small { display: block; margin-bottom: 5px; color: var(--dim); font: 8px var(--mono); letter-spacing: .055em; text-transform: uppercase; }
-    .spec-tile strong { display: block; overflow-wrap: anywhere; color: #dde6d5; font: 10px var(--mono); }
-    .console-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 13px; }
-    .console-lights { display: flex; gap: 5px; }
-    .console-lights i { width: 7px; height: 7px; border-radius: 50%; background: #62735e; }
-    .console-lights i:first-child { background: #c95244; }
-    .console-lights i:nth-child(2) { background: #e3b34c; }
-    .console-lights i:nth-child(3) { background: #7da36b; }
-    .console-box {
-      height: 188px; overflow: auto; display: flex; flex-direction: column; gap: 7px;
-      padding: 14px; border: 1px solid rgba(163,188,144,.14); border-radius: 3px;
-      background: rgba(3, 6, 4, .86); color: #9aaa91; font: 9px/1.6 var(--mono);
-      scrollbar-color: #486142 transparent; scrollbar-width: thin;
-    }
-    .log-line { overflow-wrap: anywhere; }
-    .log-line.ok { color: #a9cf92; }
-    .log-line.warn { color: #e3b34c; }
-    .log-line.err { color: #e8897d; }
-    .console-foot { margin-top: 10px; color: var(--dim); font: 8px var(--mono); }
-
-    .footer {
-      display: flex; justify-content: space-between; align-items: center; gap: 14px;
-      padding: 19px 0 32px; border-top: 1px solid rgba(184, 88, 56, .28);
-      color: var(--dim); font: 9px var(--mono);
-    }
-    .footer strong { color: #cdd6c3; font-weight: 500; }
-
-    .toast {
-      position: fixed; z-index: 80; left: 50%; bottom: 24px; transform: translate(-50%, 18px);
-      max-width: calc(100% - 30px); padding: 12px 17px; border: 1px solid rgba(227,179,76,.38);
-      border-radius: 4px; background: rgba(15, 22, 17, .96); color: #eef2e6;
-      box-shadow: 0 16px 45px rgba(0,0,0,.48); font-size: 11px; opacity: 0; pointer-events: none;
-      transition: .3s var(--ease); backdrop-filter: blur(16px);
-    }
-    .toast.show { opacity: 1; transform: translate(-50%, 0); }
-
-    .ripple-wave {
-      position: absolute; z-index: 3; width: 12px; height: 12px; border-radius: 50%;
-      background: rgba(242, 215, 138, .42); transform: translate(-50%,-50%) scale(0);
-      pointer-events: none; animation: ripple-expand .65s ease-out forwards;
-    }
-
-    .reveal { opacity: 0; transform: translateY(20px); transition: opacity .75s var(--ease), transform .75s var(--ease); transition-delay: var(--reveal-delay, 0ms); }
-    .reveal.visible { opacity: 1; transform: translateY(0); }
-    .spin { animation: spin .8s linear infinite; }
-
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; color: var(--gold);
+      background: radial-gradient(circle at 50% 40%, rgba(240,191,85,.25), rgba(240,191,85,.04)); border: 1px solid rgba(240,191,85,.3); }
+    .brand-mark svg { width: 22px; height: 22px; animation: flicker 6s infinite; }
+    .brand-name { font: 400 10px var(--pixel); letter-spacing: .06em; }
+    .brand-sub { display: block; font: 500 10px var(--mono); color: var(--muted); margin-top: 6px; letter-spacing: .08em; }
+    .nav { display: flex; gap: 4px; }
+    .nav a { font: 500 12px var(--mono); color: var(--muted); text-decoration: none; padding: 8px 12px; border-radius: 10px; transition: color .25s, background .25s; letter-spacing: .06em; }
+    .nav a:hover, .nav a.active { color: var(--ink); background: rgba(125,163,107,.12); }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); font: 500 11px var(--mono); letter-spacing: .1em; color: var(--muted); background: rgba(0,0,0,.25); white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex: 0 0 auto; position: relative; }
+    .dot.online { background: var(--green-bright); box-shadow: 0 0 12px var(--green-bright); }
+    .dot.busy { background: var(--gold); animation: pulse 1.1s infinite; }
+    .dot.error { background: var(--red); box-shadow: 0 0 12px var(--red); }
+    .dot.online::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid var(--green-bright); animation: ping 1.8s infinite; }
+    @keyframes pulse { 50% { opacity: .35; } }
+    @keyframes ping { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
+    .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.3); color: var(--ink); cursor: pointer; font-size: 17px; display: grid; place-items: center; transition: border-color .25s, transform .25s; }
+    .icon-btn:hover { border-color: rgba(240,191,85,.5); }
+    .icon-btn.spin span { animation: spin .8s linear infinite; display: inline-block; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes pulse { 50% { opacity: .45; transform: scale(.78); } }
-    @keyframes glow-breathe { to { opacity: .55; transform: translateX(-50%) scale(1.2); } }
-    @keyframes drop-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes rise-in { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes spore-fog { from { transform: translateX(-3%) scale(1.02); } to { transform: translateX(3%) scale(1.08); } }
-    @keyframes scene-breath { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
-    @keyframes star-shimmer { from { opacity: .52; filter: brightness(.85); } to { opacity: .95; filter: brightness(1.25); } }
-    @keyframes moon-float { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(-5px,-9px,0); } }
-    @keyframes orb-drift { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(7px,-13px,0) scale(1.1); } }
-    @keyframes badge-breathe { 0%,100% { box-shadow: 0 0 0 rgba(125,163,107,0); } 50% { box-shadow: 0 0 24px rgba(125,163,107,.22); } }
-    @keyframes step-pulse { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.15); } }
-    @keyframes border-orbit { to { --border-angle: 360deg; } }
-    @keyframes ripple-expand { to { opacity: 0; transform: translate(-50%,-50%) scale(18); } }
 
-    @media (max-width: 980px) {
-      .hero { grid-template-columns: 1fr 1fr; gap: 24px; }
-      .hero-scene { min-height: 360px; }
-      .status-strip { grid-template-columns: repeat(2, 1fr); }
-      .dashboard-grid, .prep-grid, .telemetry-grid { grid-template-columns: 1fr; }
+    /* ---------- Hero ---------- */
+    .hero { min-height: calc(100vh - 90px); display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 40px; padding: 50px 0 30px; }
+    .hero-title { margin: 22px 0 22px; line-height: .95; letter-spacing: -.03em; }
+    .hero-title .l1 { display: block; white-space: nowrap; font-size: clamp(34px, 5.3vw, 84px); font-weight: 700;
+      background: linear-gradient(180deg, #eef7e6 0%, #b6e39a 55%, #4d7a3f 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 6px 30px rgba(125,163,107,.25)); }
+    .hero-title .l2 { display: block; margin-top: 14px; font: 400 clamp(16px, 2.4vw, 28px) var(--pixel); color: transparent; -webkit-text-stroke: 1px var(--gold); letter-spacing: .04em; }
+    .hero-title .ch { display: inline-block; }
+    .hero-desc { color: #b4c2ad; font-size: 17px; line-height: 1.7; max-width: 560px; margin: 0; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+    .tag { font: 500 11px var(--mono); letter-spacing: .1em; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); background: rgba(0,0,0,.25); }
+
+    .scene { position: relative; height: min(560px, 70vh); border-radius: 28px; overflow: hidden; border: 1px solid var(--line);
+      background: linear-gradient(180deg, #0e1716 0%, #131d17 55%, #0b120d 100%); box-shadow: 0 40px 120px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.02);
+      transform-style: preserve-3d; }
+    .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .scene .layer { transition: transform .25s ease-out; will-change: transform; }
+    .scene-caption { position: absolute; left: 18px; right: 18px; bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px;
+      font: 500 10px var(--mono); letter-spacing: .14em; color: var(--muted); pointer-events: none; }
+    .scene-caption strong { display: block; color: var(--ink); font-size: 12px; margin-bottom: 4px; letter-spacing: .08em; }
+    .scene-caption .coords { color: var(--gold); }
+    .scene-scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); mix-blend-mode: overlay; }
+    .scene-hud { position: absolute; top: 16px; left: 18px; right: 18px; display: flex; justify-content: space-between; font: 500 10px var(--mono); letter-spacing: .14em; color: rgba(231,239,226,.55); pointer-events: none; }
+    .scene-hud b { color: var(--state); font-weight: 500; transition: color .6s; }
+    .vine { fill: none; stroke: #3f6a37; stroke-linecap: round; stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: grow 4s cubic-bezier(.3,.7,.2,1) forwards; }
+    @keyframes grow { to { stroke-dashoffset: 0; } }
+    .win { transition: fill .4s; }
+    .scroll-hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); font: 500 10px var(--mono); letter-spacing: .3em; color: var(--dim); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .scroll-hint i { width: 1px; height: 36px; background: linear-gradient(var(--gold), transparent); animation: drop 2s infinite; transform-origin: top; }
+    @keyframes drop { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+    /* ---------- Botones ---------- */
+    .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 22px; border-radius: 14px; border: 1px solid transparent;
+      font: 600 15px var(--sans); text-decoration: none; cursor: pointer; overflow: hidden; isolation: isolate; transition: transform .2s, box-shadow .3s, border-color .3s, opacity .3s; }
+    .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(160px circle at var(--bx, 50%) var(--by, 50%), rgba(255,255,255,.28), transparent 60%); opacity: 0; transition: opacity .3s; }
+    .btn:hover::before { opacity: 1; }
+    .btn-primary { color: #0b1408; background: linear-gradient(135deg, #c9f0ad, #7da36b); box-shadow: 0 12px 34px rgba(125,163,107,.35); }
+    .btn-gold { color: #1b1203; background: linear-gradient(135deg, #ffd88a, #e3a33c); box-shadow: 0 12px 34px rgba(227,163,60,.3); }
+    .btn-ghost { color: var(--ink); background: rgba(0,0,0,.3); border-color: var(--line); }
+    .btn-ghost:hover { border-color: rgba(240,191,85,.45); }
+    .btn:active { transform: scale(.97); }
+    .btn[disabled] { opacity: .4; cursor: not-allowed; }
+    .ripple { position: absolute; border-radius: 50%; transform: scale(0); background: rgba(255,255,255,.45); animation: ripple .7s ease-out; pointer-events: none; }
+    @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+    /* ---------- Paneles ---------- */
+    .panel { position: relative; border-radius: 24px; padding: 28px; background: var(--glass); border: 1px solid var(--line);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 24px 70px rgba(0,0,0,.4); transform-style: preserve-3d; transition: transform .35s ease-out, border-color .4s; }
+    .panel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
+      background: radial-gradient(400px circle at var(--gx, 50%) var(--gy, 0%), rgba(240,191,85,.45), transparent 45%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity .4s; }
+    .panel:hover::before { opacity: 1; }
+    .panel h3 { margin: 12px 0 8px; font-size: 22px; }
+    .panel p { color: var(--muted); line-height: 1.6; }
+
+    /* ---------- Control del refugio ---------- */
+    .control { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; margin-top: 34px; }
+    .core-panel { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 34px 28px; overflow: hidden; }
+    .core { position: relative; width: min(340px, 78vw); aspect-ratio: 1; margin: 8px auto 4px; }
+    .core svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .core .ticks { transform-origin: 50% 50%; animation: spin 40s linear infinite; }
+    body[data-state="starting"] .core .ticks, body[data-state="stopping"] .core .ticks { animation-duration: 3s; }
+    .core .tick { stroke: rgba(141,156,137,.25); stroke-width: 2; transition: stroke .5s; }
+    .core .tick.lit { stroke: var(--state); filter: drop-shadow(0 0 4px var(--state)); }
+    .core .orbit { fill: none; stroke: var(--state); stroke-width: 1; opacity: .35; stroke-dasharray: 3 9; transform-origin: 50% 50%; animation: spin 18s linear infinite reverse; transition: stroke .6s; }
+    .core .hold-ring { fill: none; stroke: var(--gold); stroke-width: 6; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; filter: drop-shadow(0 0 8px rgba(240,191,85,.8)); }
+    .core-btn { position: absolute; inset: 22%; border-radius: 50%; border: 1px solid rgba(255,255,255,.08); cursor: pointer; color: var(--ink);
+      background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.08), rgba(0,0,0,.55) 70%), #0c1311;
+      box-shadow: 0 0 0 10px rgba(0,0,0,.25), 0 0 60px var(--state-glow), inset 0 0 40px var(--state-glow); transition: box-shadow .6s, transform .2s;
+      display: grid; place-items: center; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .core-btn:hover { transform: scale(1.02); }
+    .core-btn.holding { transform: scale(.96); }
+    .core-btn[disabled] { cursor: wait; }
+    .core-btn svg.power { position: static; width: 46px; height: 46px; stroke: var(--state); filter: drop-shadow(0 0 10px var(--state)); transition: stroke .6s; }
+    .core-label { font: 500 10px var(--mono); letter-spacing: .2em; color: var(--muted); margin-top: 10px; display: block; }
+    .core-state { font: 400 13px var(--pixel); color: var(--state); margin-top: 18px; letter-spacing: .06em; text-shadow: 0 0 18px var(--state-glow); transition: color .6s; min-height: 1.4em; }
+    .core-help { font-size: 13px; color: var(--muted); margin: 12px 0 0; max-width: 340px; }
+    .core-alt { margin-top: 18px; display: flex; gap: 8px; }
+
+    .side { display: grid; gap: 24px; align-content: start; }
+    .pipeline { position: relative; display: grid; gap: 0; }
+    .pstep { position: relative; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; padding: 13px 0; }
+    .pstep + .pstep::before { content: ""; position: absolute; left: 21px; top: -13px; height: 26px; width: 2px; background: rgba(141,156,137,.2); }
+    .pstep.done + .pstep::before, .pstep.active + .pstep::before { background: linear-gradient(var(--state), transparent); }
+    .pnum { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font: 500 13px var(--mono); border: 1px solid var(--line); color: var(--muted); background: rgba(0,0,0,.35); transition: all .5s; }
+    .pstep.done .pnum { color: #0b1408; background: var(--green-bright); border-color: transparent; box-shadow: 0 0 22px rgba(182,227,154,.35); }
+    .pstep.active .pnum { color: #1b1203; background: var(--gold); border-color: transparent; animation: pulse 1.2s infinite; }
+    .pstep small { display: block; font: 500 10px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+    .pstep strong { display: block; margin-top: 3px; font-size: 15px; }
+    .pstep .ptime { font: 500 11px var(--mono); color: var(--dim); }
+
+    .addr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+    .addr { border-radius: 18px; padding: 18px; border: 1px solid var(--line); background: rgba(0,0,0,.3); position: relative; overflow: hidden; }
+    .addr.fixed { border-color: rgba(240,191,85,.35); background: linear-gradient(160deg, rgba(240,191,85,.1), rgba(0,0,0,.3)); }
+    .addr-label { display: flex; justify-content: space-between; font: 500 10px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+    .addr-label .badge { color: #1b1203; background: var(--gold); padding: 2px 7px; border-radius: 6px; letter-spacing: .1em; }
+    .addr-value { font: 500 clamp(15px, 1.7vw, 19px) var(--mono); margin: 12px 0 6px; word-break: break-all; color: var(--ink); min-height: 1.4em; }
+    .addr.fixed .addr-value { color: var(--gold); }
+    .addr-hint { font-size: 12px; color: var(--dim); line-height: 1.5; min-height: 3em; }
+    .copy { margin-top: 12px; width: 100%; padding: 10px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--ink); font: 500 12px var(--mono); letter-spacing: .08em; cursor: pointer; transition: border-color .25s, background .25s; }
+    .copy:hover:not([disabled]) { border-color: rgba(240,191,85,.5); background: rgba(240,191,85,.06); }
+    .copy[disabled] { opacity: .4; cursor: not-allowed; }
+    .copy.ok { border-color: var(--green-bright); color: var(--green-bright); }
+
+    /* ---------- Guía ---------- */
+    .guide { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 34px; position: relative; }
+    .guide-line { position: absolute; top: 58px; left: 8%; right: 8%; height: 2px; background: rgba(141,156,137,.15); z-index: -1; overflow: hidden; border-radius: 2px; }
+    .guide-line i { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--gold), transparent); width: 30%; animation: travel 3.5s linear infinite; }
+    @keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(430%); } }
+    .step-badge { width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; font: 400 14px var(--pixel); color: var(--gold);
+      border: 1px solid rgba(240,191,85,.35); background: radial-gradient(circle at 50% 30%, rgba(240,191,85,.18), rgba(0,0,0,.5)); box-shadow: 0 0 30px rgba(240,191,85,.12); }
+    .file-chip { display: inline-flex; gap: 8px; align-items: center; margin: 6px 0 18px; font: 500 11px var(--mono); letter-spacing: .08em; color: var(--muted); padding: 8px 11px; border-radius: 10px; border: 1px dashed var(--line); }
+    .list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 9px; counter-reset: s; }
+    .list li { counter-increment: s; display: flex; gap: 12px; align-items: baseline; color: #b9c6b3; font-size: 14px; line-height: 1.5; }
+    .list li::before { content: counter(s, decimal-leading-zero); font: 500 11px var(--mono); color: var(--gold); flex: 0 0 auto; }
+    .list strong { color: var(--ink); }
+    .quote { margin: 60px auto 0; text-align: center; font: 400 clamp(11px, 1.6vw, 15px) var(--pixel); color: var(--gold); letter-spacing: .08em; line-height: 2; max-width: 820px; text-shadow: 0 0 24px rgba(240,191,85,.35); }
+
+    /* ---------- Telemetría ---------- */
+    .telemetry { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 22px; margin-top: 34px; }
+    .radar-wrap { position: relative; aspect-ratio: 1; width: 100%; max-width: 320px; margin: 10px auto 0; }
+    #radar { width: 100%; height: 100%; display: block; }
+    .specs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+    .spec { border-radius: 14px; border: 1px solid var(--line); background: rgba(0,0,0,.3); padding: 14px; }
+    .spec small { display: block; font: 500 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+    .spec strong { display: block; margin-top: 7px; font: 500 13px var(--mono); color: var(--ink); word-break: break-all; }
+    .console { margin-top: 16px; height: 300px; overflow: auto; border-radius: 16px; padding: 14px; background: #030605; border: 1px solid var(--line);
+      font: 400 12px/1.75 var(--mono); color: #9fb59a; scrollbar-width: thin; scrollbar-color: #2c3a2e transparent; }
+    .console .ln { opacity: 0; animation: bootIn .3s forwards; }
+    .console .t { color: var(--dim); }
+    .console .ok { color: var(--green-bright); }
+    .console .warn { color: var(--gold); }
+    .console .err { color: var(--red); }
+    .console .caret::after { content: "▍"; animation: pulse 1s steps(1) infinite; color: var(--gold); }
+    .console-foot { margin-top: 10px; font: 500 10px var(--mono); letter-spacing: .14em; color: var(--dim); }
+    .lights { display: flex; gap: 6px; }
+    .lights i { width: 10px; height: 10px; border-radius: 50%; background: #2a3a2d; }
+    .lights i:nth-child(1) { background: var(--red); } .lights i:nth-child(2) { background: var(--gold); } .lights i:nth-child(3) { background: var(--green-bright); }
+    .row-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+
+    /* ---------- Footer, toast ---------- */
+    .footer { margin-top: 110px; padding-top: 26px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font: 500 11px var(--mono); letter-spacing: .12em; color: var(--dim); }
+    .footer strong { color: var(--muted); font-weight: 500; }
+    .toast { position: fixed; left: 50%; bottom: 26px; z-index: 90; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+      padding: 14px 20px; border-radius: 14px; background: rgba(12,20,17,.92); border: 1px solid rgba(240,191,85,.4); color: var(--ink); font: 500 13px var(--sans);
+      box-shadow: 0 20px 60px rgba(0,0,0,.6); transition: transform .45s cubic-bezier(.2,.9,.3,1.3), opacity .35s; max-width: calc(100vw - 32px); }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    /* ---------- Revelado al hacer scroll ---------- */
+    .reveal { opacity: 0; transform: translateY(40px); filter: blur(6px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1), filter .9s; }
+    .reveal.in { opacity: 1; transform: none; filter: none; }
+    .reveal[data-delay="1"] { transition-delay: .12s; } .reveal[data-delay="2"] { transition-delay: .24s; } .reveal[data-delay="3"] { transition-delay: .36s; }
+    @keyframes flicker { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .3; } 94% { opacity: 1; } 96% { opacity: .5; } }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1020px) {
+      .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 40px; }
+      .scene { height: 420px; }
+      .control, .telemetry { grid-template-columns: 1fr; }
+      .guide { grid-template-columns: 1fr; }
+      .guide-line { display: none; }
+      .nav { display: none; }
     }
-    @media (max-width: 680px) {
-      .container { width: min(100% - 28px, 540px); }
-      .topbar { margin: 12px 0 34px; min-height: 70px; padding: 10px 12px; }
-      .brand-cube { width: 41px; height: 41px; flex-basis: 41px; }
-      .brand-name { font-size: 11px; }
-      .brand-sub { font-size: 7px; }
-      .topbar-right { gap: 6px; }
-      .region-pill { display: none; }
-      .system-pill { padding: 8px 10px; font-size: 8px; }
-      .sync-button { width: 35px; height: 35px; }
-      .hero { grid-template-columns: 1fr; gap: 23px; margin-bottom: 29px; }
-      .hero-copy { padding-bottom: 0; }
-      .hero-title { font-size: clamp(34px, 11.5vw, 56px); margin: 18px 0 13px; }
-      .hero-description { font-size: 14px; }
-      .hero-scene { min-height: 295px; }
-      .scene-moon { width: 46px; height: 46px; }
-      .status-strip { gap: 7px; margin-bottom: 18px; }
-      .status-step { padding: 11px 9px; gap: 8px; }
-      .step-number { width: 29px; height: 29px; font-size: 9px; }
-      .step-copy small { font-size: 7px; }
-      .step-copy strong { font-size: 10px; }
-      .control-panel, .connection-panel, .pack-panel, .steps-panel, .node-panel, .console-panel { padding: 18px; }
-      .panel::after { display: none; }
-      .panel-topline { flex-wrap: wrap; }
-      .connection-grid { grid-template-columns: 1fr; }
-      .address-card { min-height: 145px; }
-      #sobrevive .install-list { grid-template-columns: 1fr !important; }
-      .footer { flex-direction: column; align-items: flex-start; }
-    }
-    @media (max-width: 380px) {
-      .brand-sub { display: none; }
-      .status-strip { grid-template-columns: 1fr 1fr; }
-      .status-step { gap: 6px; }
-      .step-copy strong { font-size: 9px; }
-      .button-row { flex-direction: column; }
-      .btn-primary, .btn-danger { flex: auto; width: 100%; }
+    @media (max-width: 640px) {
+      .container { width: calc(100% - 24px); }
+      .topbar { top: 8px; padding: 10px 10px 10px 12px; }
+      .brand-sub, .pill.region { display: none; }
+      .addr-grid, .specs { grid-template-columns: 1fr; }
+      .section { margin-top: 80px; }
+      .panel { padding: 22px; }
+      .flashlight { display: none; }
+      .scroll-hint { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-      #voxelCanvas, .pointer-light { display: none; }
-      .reveal { opacity: 1; transform: none; }
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+      .reveal { opacity: 1; transform: none; filter: none; }
+      .flashlight { display: none; }
     }
   </style>
 </head>
-<body>
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
-  <div class="world-bg" aria-hidden="true">
-    <div class="world-glow"></div><div class="horizon"></div><div class="vignette"></div>
+<body data-state="checking">
+  <div class="boot" id="boot" aria-hidden="true">
+    <div class="boot-inner" id="bootLines"></div>
   </div>
-  <canvas id="voxelCanvas" aria-hidden="true"></canvas>
-  <div class="pointer-light" id="pointerLight" aria-hidden="true"></div>
+  <div class="bg-gradient" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="flashlight" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
   <main class="container">
     <header class="topbar">
       <a class="brand" href="#inicio" aria-label="The Last of Us La Purga, inicio">
-        <div class="brand-cube" aria-hidden="true">
-          <!-- Emblema estilizado de Luciérnaga / Cordyceps -->
+        <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="16" cy="11" r="3.2" fill="currentColor" stroke="none"/>
-            <path d="M16 14.5v10.5"/>
-            <path d="M16 15C11 11.5 5.5 12 4.5 15.5c-.8 2.8 3.2 4.5 11.5 2.5"/>
-            <path d="M16 15c5-3.5 10.5-3 11.5.5.8 2.8-3.2 4.5-11.5 2.5"/>
-            <path d="M16 19.5c-4.2 1.2-7.5 3.8-6.8 6 .6 1.8 3.6 1.2 6.8-1.5"/>
-            <path d="M16 19.5c4.2 1.2 7.5 3.8 6.8 6-.6 1.8-3.6 1.2-6.8-1.5"/>
+            <path d="M16 3v4M16 25v4M3 16h4M25 16h4"/><circle cx="16" cy="16" r="6"/><path d="M16 12c1.6 1.4 1.6 6.6 0 8M16 12c-1.6 1.4-1.6 6.6 0 8"/>
           </svg>
-        </div>
-        <div>
-          <div class="brand-name">THE LAST OF US <span style="color:var(--gold)">//</span></div>
+        </span>
+        <span>
+          <span class="brand-name">THE LAST OF US <span style="color:var(--gold)">//</span></span>
           <span class="brand-sub">Protocolo Cordyceps · Zona de cuarentena</span>
-        </div>
+        </span>
       </a>
+      <nav class="nav" aria-label="Secciones">
+        <a href="#servidor">Refugio</a>
+        <a href="#instalacion">Preparación</a>
+        <a href="#estado">Telemetría</a>
+      </nav>
       <div class="topbar-right">
-        <div class="region-pill">◈ AWS · us-east-2</div>
-        <div class="system-pill" title="Conexión con el servicio de control AWS">
-          <span class="status-dot busy" id="awsDot"></span>
-          <span id="awsStatusText">CONECTANDO AWS</span>
-        </div>
-        <button class="sync-button" id="syncBtn" type="button" aria-label="Actualizar estado" title="Actualizar estado">↻</button>
+        <span class="pill region">◈ AWS · us-east-2</span>
+        <span class="pill" title="Conexión con el servicio de control AWS"><span class="dot busy" id="awsDot"></span><span id="awsStatusText">CONECTANDO</span></span>
+        <button class="icon-btn" id="syncBtn" type="button" aria-label="Actualizar estado" title="Actualizar estado"><span>↻</span></button>
       </div>
     </header>
 
+    <!-- ===================== HERO ===================== -->
     <section class="hero" id="inicio">
-      <div class="hero-copy">
-        <span class="eyebrow">RED DE LAS LUCIÉRNAGAS // FRECUENCIA ACTIVA</span>
-        <h1 class="hero-title"><span class="title-green">THE LAST OF US</span><span class="title-outline">// LA PURGA</span></h1>
-        <p class="hero-description">Cuando estés perdido en la oscuridad, busca la luz. La infección por Cordyceps arrasó las ciudades. Reúne suministros, evita a los infectados y activa el último refugio operativo.</p>
-        <div class="hero-meta">
-          <span class="meta-tag">☣ ESPORAS CORDYCEPS</span>
-          <span class="meta-tag">✦ RED LUCIÉRNAGAS · AWS</span>
-          <span class="meta-tag">⚒ JAVA / FORGE 1.20.1</span>
+      <div>
+        <span class="eyebrow">Red de las Luciérnagas // Frecuencia activa</span>
+        <h1 class="hero-title">
+          <span class="l1" data-scramble>THE LAST OF US</span>
+          <span class="l2" data-scramble>// LA PURGA</span>
+        </h1>
+        <p class="hero-desc">Cuando estés perdido en la oscuridad, busca la luz. El Cordyceps arrasó las ciudades. Reúne suministros, evita a los infectados y activa el último refugio operativo.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary magnetic" href="#servidor">⚡ Activar el refugio</a>
+          <a class="btn btn-ghost magnetic" href="#instalacion">↓ Preparar suministros</a>
+        </div>
+        <div class="tags">
+          <span class="tag">☣ ESPORAS CORDYCEPS</span>
+          <span class="tag">✦ RED LUCIÉRNAGAS · AWS</span>
+          <span class="tag">⚒ JAVA / FORGE 1.20.1</span>
         </div>
       </div>
 
-      <div class="hero-scene" aria-label="Ciudad en ruinas invadida por la naturaleza inspirada en The Last of Us">
-        <div class="scene-stars"></div>
-        <div class="scene-sunbeam"></div>
-        <div class="scene-moon"></div>
-        <div class="scene-orb"></div><div class="scene-orb o2"></div><div class="scene-orb o3"></div>
-
-        <!-- Ilustración vectorial de rascacielos en ruinas cubiertos de vegetación y enredaderas -->
-        <svg class="scene-ruins-svg" viewBox="0 0 600 420" preserveAspectRatio="none" aria-hidden="true">
+      <div class="scene" id="scene" aria-label="Ciudad en ruinas reclamada por la naturaleza">
+        <svg id="sceneSvg" viewBox="0 0 600 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
           <defs>
-            <linearGradient id="ruinBack" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#223125"/>
-              <stop offset="100%" stop-color="#0f1711"/>
+            <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff3cf" stop-opacity=".9"/>
+              <stop offset="35%" stop-color="#f0bf55" stop-opacity=".25"/>
+              <stop offset="100%" stop-color="#f0bf55" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#9fb59a" stop-opacity="0"/>
+              <stop offset="100%" stop-color="#9fb59a" stop-opacity=".18"/>
             </linearGradient>
-            <linearGradient id="ruinFront" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#19241b"/>
-              <stop offset="100%" stop-color="#090e0a"/>
+            <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#16241a"/>
+              <stop offset="100%" stop-color="#070c08"/>
             </linearGradient>
-            <linearGradient id="mossCanopy" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#4e7544"/>
-              <stop offset="100%" stop-color="#1c2d19"/>
-            </linearGradient>
+            <filter id="soft"><feGaussianBlur stdDeviation="1.4"/></filter>
           </defs>
-
-          <!-- Torres lejanas inclinadas y derruidas -->
-          <path d="M35 340 L48 135 L95 148 L108 125 L132 132 L124 340 Z" fill="url(#ruinBack)" opacity=".78"/>
-          <path d="M170 340 L176 92 L228 84 L246 112 L262 106 L254 340 Z" fill="url(#ruinBack)" opacity=".85"/>
-          <path d="M365 340 L375 118 L430 134 L452 108 L475 115 L465 340 Z" fill="url(#ruinBack)" opacity=".75"/>
-
-          <!-- Ventanas rotas iluminadas tenue -->
-          <g fill="#e3b34c" opacity=".24">
-            <rect x="192" y="118" width="9" height="12"/>
-            <rect x="208" y="142" width="9" height="12"/>
-            <rect x="392" y="156" width="8" height="11"/>
-            <rect x="415" y="185" width="8" height="11"/>
+          <g class="layer" data-depth="4" id="skyLayer">
+            <circle cx="470" cy="120" r="130" fill="url(#moonGlow)"/>
+            <circle cx="470" cy="120" r="34" fill="#f6e2b0" opacity=".92"/>
+            <circle cx="458" cy="112" r="6" fill="#e3cf9a" opacity=".6"/><circle cx="482" cy="130" r="4" fill="#e3cf9a" opacity=".5"/>
           </g>
-
-          <!-- Edificios principales en primer plano -->
-          <path d="M-10 340 L-10 190 L42 182 L68 205 L115 198 L122 340 Z" fill="url(#ruinFront)"/>
-          <path d="M275 340 L282 162 L336 148 L355 174 L388 168 L382 340 Z" fill="url(#ruinFront)"/>
-          <path d="M472 340 L482 142 L548 128 L575 154 L610 148 L610 340 Z" fill="url(#ruinFront)"/>
-
-          <!-- Vegetación, árboles y enredaderas reclamando el concreto -->
-          <path d="M174 115 C195 108, 225 112, 248 124 C232 135, 204 134, 174 125 Z" fill="url(#mossCanopy)"/>
-          <path d="M280 176 C312 165, 348 170, 386 184 C362 198, 315 195, 280 186 Z" fill="url(#mossCanopy)"/>
-          <path d="M480 156 C520 142, 565 148, 608 166 C575 182, 520 178, 480 168 Z" fill="url(#mossCanopy)"/>
-
-          <!-- Enredaderas colgantes -->
-          <g stroke="#567d49" stroke-width="2.2" fill="none" opacity=".82">
-            <path d="M196 125 Q191 165 198 205"/>
-            <path d="M222 126 Q228 175 219 225"/>
-            <path d="M312 184 Q306 230 315 270"/>
-            <path d="M348 186 Q355 225 346 258"/>
-            <path d="M518 166 Q510 218 522 264"/>
-            <path d="M556 168 Q564 210 554 246"/>
+          <g class="layer" data-depth="8" id="farLayer"></g>
+          <rect x="0" y="300" width="600" height="260" fill="url(#fog)"/>
+          <g class="layer" data-depth="16" id="midLayer"></g>
+          <g class="layer" data-depth="28" id="nearLayer"></g>
+          <g class="layer" data-depth="36" id="groundLayer">
+            <path d="M-40 520 C 80 500, 160 515, 260 505 S 460 498, 640 512 L 640 600 L -40 600 Z" fill="url(#ground)"/>
           </g>
-
-          <!-- Suelo cubierto de maleza y asfalto agrietado -->
-          <path d="M0 326 Q140 312 300 324 T600 318 L600 420 L0 420 Z" fill="#182519"/>
-          <path d="M0 340 Q180 330 340 338 T600 334 L600 420 L0 420 Z" fill="#0d140e"/>
         </svg>
-
+        <canvas id="sceneFx" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+        <div class="scene-scan"></div>
+        <div class="scene-hud"><span>SEC-07 // CUARENTENA</span><span>REFUGIO: <b id="hudState">…</b></span></div>
         <div class="scene-caption">
           <div><strong>Sector 07 // Zona de Cuarentena</strong>ESPORAS DETECTADAS · SUPERVIVENCIA</div>
-          <span class="scene-coords">BUSCA LA LUZ · CORDYCEPS</span>
+          <span class="coords" id="coords">40.4406° N · 79.9959° W</span>
         </div>
       </div>
     </section>
 
-    <section class="status-strip reveal" aria-label="Etapas del servidor">
-      <div class="status-step" id="step1"><div class="step-number">01</div><div class="step-copy"><small>Cloud node</small><strong id="step1Text">Consultando…</strong></div></div>
-      <div class="status-step" id="step2"><div class="step-number">02</div><div class="step-copy"><small>IPv4 pública</small><strong id="step2Text">En espera</strong></div></div>
-      <div class="status-step" id="step3"><div class="step-number">03</div><div class="step-copy"><small>Motor del mundo</small><strong id="step3Text">En reposo</strong></div></div>
-      <div class="status-step" id="step4"><div class="step-number">04</div><div class="step-copy"><small>Multijugador</small><strong id="step4Text">Offline</strong></div></div>
+    <!-- ===================== CONTROL ===================== -->
+    <section class="section" id="servidor">
+      <div class="reveal">
+        <span class="eyebrow">Control del refugio</span>
+        <h2 class="section-title">Terminal de la Zona</h2>
+        <p class="section-sub">Mantén presionado el núcleo para encender o apagar el servidor. Coordina la entrada de tu grupo antes de que caiga la noche.</p>
+      </div>
+
+      <div class="control">
+        <article class="panel core-panel tilt reveal" data-delay="1">
+          <div class="core" id="core">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <g class="ticks" id="ticks"></g>
+              <circle class="orbit" cx="100" cy="100" r="80"/>
+              <circle class="hold-ring" id="holdRing" cx="100" cy="100" r="72" stroke-dasharray="452.4" stroke-dashoffset="452.4"/>
+            </svg>
+            <button class="core-btn" id="coreBtn" type="button" aria-label="Mantén presionado para encender o apagar el servidor" disabled>
+              <span>
+                <svg class="power" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
+                <span class="core-label" id="coreLabel">CONSULTANDO</span>
+              </span>
+            </button>
+          </div>
+          <div class="core-state" id="mcStatusLabel">Consultando…</div>
+          <p class="core-help" id="coreHelp">Sincronizando con AWS…</p>
+          <div class="core-alt">
+            <button class="btn btn-primary" id="startMcBtn" type="button" disabled>⚡ Encender</button>
+            <button class="btn btn-ghost" id="stopMcBtn" type="button" disabled>■ Apagar</button>
+          </div>
+        </article>
+
+        <div class="side">
+          <article class="panel tilt reveal" data-delay="2">
+            <span class="eyebrow">Secuencia de arranque</span>
+            <div class="pipeline" style="margin-top:14px">
+              <div class="pstep" id="step1"><div class="pnum">01</div><div><small>Nodo cloud</small><strong id="step1Text">Consultando…</strong></div><span class="ptime" id="step1Time"></span></div>
+              <div class="pstep" id="step2"><div class="pnum">02</div><div><small>IPv4 pública</small><strong id="step2Text">En espera</strong></div><span class="ptime" id="step2Time"></span></div>
+              <div class="pstep" id="step3"><div class="pnum">03</div><div><small>Motor del mundo</small><strong id="step3Text">En reposo</strong></div><span class="ptime" id="step3Time"></span></div>
+              <div class="pstep" id="step4"><div class="pnum">04</div><div><small>Multijugador</small><strong id="step4Text">Offline</strong></div><span class="ptime" id="step4Time"></span></div>
+            </div>
+          </article>
+
+          <article class="panel tilt reveal" data-delay="3">
+            <span class="eyebrow">Frecuencia de acceso</span>
+            <h3>Tu puerta al refugio</h3>
+            <p style="margin:0">Entra siempre con el dominio fijo: se actualiza solo con la IP nueva cada vez que el servidor enciende.</p>
+            <div class="addr-grid">
+              <div class="addr fixed">
+                <div class="addr-label"><span>IP para jugar</span><span class="badge">FIJA</span></div>
+                <div class="addr-value" id="fixedDomain">mythos.purga.tech</div>
+                <div class="addr-hint">La misma dirección cada vez que se enciende el servidor.</div>
+                <button class="copy" id="copyDomainBtn" type="button">▣ Copiar dirección</button>
+              </div>
+              <div class="addr">
+                <div class="addr-label"><span>IPv4 de la VM</span><span>AWS / EC2</span></div>
+                <div class="addr-value" id="mcIpDisplay">Esperando VM…</div>
+                <div class="addr-hint" id="mcIpHint">Aparecerá cuando AWS la informe.</div>
+                <button class="copy" id="copyIpBtn" type="button" disabled>▣ Copiar IPv4</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
     </section>
 
-    <section class="dashboard-grid section reveal" id="servidor">
-      <article class="panel control-panel tilt-card">
-        <div class="panel-content">
-          <div class="panel-topline">
-            <div>
-              <span class="eyebrow">Control del refugio</span>
-              <h2 class="panel-title" style="margin-top:10px">Terminal de la Zona</h2>
-              <p class="panel-subtitle">Activa el servidor, verifica la señal y coordina la entrada de tu grupo antes de que caiga la noche.</p>
-            </div>
-            <div class="server-badge unknown" id="mcBadge"><span class="status-dot busy" id="mcDot"></span><span id="mcStatusLabel">Consultando</span></div>
-          </div>
-          <div class="control-note"><span class="note-icon">✦</span><span>El refugio dispone de apagado automático tras <strong style="color:#d8e9cb">20 minutos sin supervivientes conectados</strong>, según la configuración actual del panel.</span></div>
-          <div class="button-row">
-            <button class="btn btn-primary" id="startMcBtn" type="button" disabled><span class="btn-icon">⚡</span><span>Encender servidor</span></button>
-            <button class="btn btn-danger" id="stopMcBtn" type="button" disabled><span class="btn-icon">■</span><span>Apagar servidor</span></button>
-          </div>
-        </div>
-      </article>
-
-      <article class="panel connection-panel tilt-card">
-        <div class="panel-content">
-          <div class="panel-topline">
-            <div>
-              <span class="eyebrow">Frecuencia de acceso</span>
-              <h2 class="panel-title" style="margin-top:10px">Tu puerta al refugio</h2>
-              <p class="panel-subtitle">Usa el dominio fijo para entrar. La IPv4 de AWS puede cambiar al reiniciar la VM.</p>
-            </div>
-          </div>
-          <div class="connection-grid">
-            <div class="address-card permanent">
-              <div class="address-label"><span>IP para jugar</span><span class="fixed-tag">FIJA</span></div>
-              <div class="address-value" id="fixedDomain">mythos.purga.tech</div>
-              <div class="address-hint">Esta frecuencia se mantiene igual cada vez que se enciende el servidor.</div>
-              <button class="copy-btn" id="copyDomainBtn" type="button">▣ Copiar dirección</button>
-            </div>
-            <div class="address-card">
-              <div class="address-label"><span>IP pública de la VM</span><span> AWS / EC2 </span></div>
-              <div class="address-value" id="mcIpDisplay">Esperando VM…</div>
-              <div class="address-hint" id="mcIpHint">La IPv4 dinámica aparecerá cuando AWS la informe.</div>
-              <button class="copy-btn" id="copyIpBtn" type="button" disabled>▣ Copiar IPv4</button>
-            </div>
-          </div>
-          <p class="connection-footnote">Importante: para que el dominio fijo siempre dirija a la VM, el registro DNS de <strong>mythos.purga.tech</strong> debe actualizarse con la IPv4 nueva (o apuntar a una Elastic IP).</p>
-        </div>
-      </article>
-    </section>
-
-    <section class="prep-grid section reveal" id="instalacion">
-      <article class="panel pack-panel tilt-card">
-        <div class="panel-content">
-          <span class="eyebrow">Protocolo de despliegue · Paso 01</span>
-          <div class="pack-emblem">⚠</div>
+    <!-- ===================== PREPARACIÓN ===================== -->
+    <section class="section" id="instalacion">
+      <div class="reveal">
+        <span class="eyebrow">Protocolo de despliegue</span>
+        <h2 class="section-title">Prepara tus suministros</h2>
+        <p class="section-sub">Tres pasos para cruzar el perímetro: el cliente autorizado, los suministros y la frecuencia del refugio.</p>
+      </div>
+      <div class="guide">
+        <div class="guide-line" aria-hidden="true"><i></i></div>
+        <article class="panel tilt reveal" data-delay="1">
+          <div class="step-badge">01</div>
           <h3>Instalar Forge</h3>
-          <p>El cliente autorizado para cruzar el perímetro es Minecraft Forge 1.20.1 — 47.4.28.</p>
-          <div class="pack-info"><span>▣</span><span>forge-1.20.1-47.4.28</span><span>·</span><span>ARCHIVO RECUPERADO</span></div>
-          <a class="btn btn-primary" href="https://www.mediafire.com/file/64mibok4al25c5h/forge-1.20.1-47.4.28-installer.jar/file" target="_blank" rel="noopener noreferrer">↓ Descargar Forge</a>
-          <div class="install-list">
-            <div class="install-row"><span class="install-num">01</span><p>Descarga Forge.</p></div>
-            <div class="install-row"><span class="install-num">02</span><p>Ejecuta el instalador.</p></div>
-            <div class="install-row"><span class="install-num">03</span><p>Selecciona <strong style="color:#dce8d4">Install Client</strong>.</p></div>
-            <div class="install-row"><span class="install-num">04</span><p>Espera la instalación.</p></div>
-            <div class="install-row"><span class="install-num">05</span><p>Inicia Minecraft con <strong style="color:#dce8d4">Forge 1.20.1</strong>.</p></div>
-          </div>
-        </div>
-      </article>
-      <article class="panel steps-panel tilt-card">
-        <div class="panel-content">
-          <span class="eyebrow">Protocolo de despliegue · Paso 02</span>
-          <h2 class="panel-title" style="margin-top:10px">Suministros y Mods</h2>
-          <p class="panel-subtitle">[ CLASIFICACIÓN: SUPERVIVENCIA CORDYCEPS ] · [ ESTADO: DISPONIBLE ]</p>
-          <div class="pack-info" style="margin-top:18px"><span>▣</span><span>mods.rar</span><span>·</span><span>PAQUETE ACTUALIZADO</span></div>
-          <a class="btn btn-primary" id="downloadModBtn" href="https://www.mediafire.com/file/41vra1hiidvpmog/mods.rar/file" target="_blank" rel="noopener noreferrer">↓ Descargar mods</a>
-          <div class="install-list">
-            <div class="install-row"><span class="install-num">01</span><p>Descarga <code>mods.rar</code> y extrae su contenido.</p></div>
-            <div class="install-row"><span class="install-num">02</span><p>Copia los mods a la carpeta <code>.minecraft/mods</code>.</p></div>
-            <div class="install-row"><span class="install-num">03</span><p>Abre Minecraft utilizando <strong style="color:#dce8d4">Forge 1.20.1</strong>.</p></div>
-          </div>
-          <button class="copy-btn" id="copyModLinkBtn" type="button" style="margin-top:12px">▣ Copiar enlace de descarga</button>
-        </div>
-      </article>
+          <p style="margin:0">El cliente autorizado es Minecraft Forge 1.20.1 — 47.4.28.</p>
+          <div class="file-chip">▣ forge-1.20.1-47.4.28 · ARCHIVO RECUPERADO</div><br>
+          <a class="btn btn-gold magnetic" href="https://www.mediafire.com/file/64mibok4al25c5h/forge-1.20.1-47.4.28-installer.jar/file" target="_blank" rel="noopener noreferrer">↓ Descargar Forge</a>
+          <ol class="list">
+            <li>Descarga Forge.</li>
+            <li>Ejecuta el instalador.</li>
+            <li>Selecciona <strong>Install Client</strong>.</li>
+            <li>Espera la instalación.</li>
+            <li>Inicia Minecraft con <strong>Forge 1.20.1</strong>.</li>
+          </ol>
+        </article>
+        <article class="panel tilt reveal" data-delay="2">
+          <div class="step-badge">02</div>
+          <h3>Suministros y mods</h3>
+          <p style="margin:0">[ CLASIFICACIÓN: SUPERVIVENCIA ] · [ ESTADO: DISPONIBLE ]</p>
+          <div class="file-chip">▣ mods.rar · PAQUETE ACTUALIZADO</div><br>
+          <a class="btn btn-gold magnetic" id="downloadModBtn" href="https://www.mediafire.com/file/41vra1hiidvpmog/mods.rar/file" target="_blank" rel="noopener noreferrer">↓ Descargar mods</a>
+          <ol class="list">
+            <li>Descarga <code>mods.rar</code> y extrae su contenido.</li>
+            <li>Copia los mods a <code>.minecraft/mods</code>.</li>
+            <li>Abre Minecraft con <strong>Forge 1.20.1</strong>.</li>
+          </ol>
+          <button class="copy" id="copyModLinkBtn" type="button">▣ Copiar enlace de descarga</button>
+        </article>
+        <article class="panel tilt reveal" data-delay="3">
+          <div class="step-badge">03</div>
+          <h3>Sobrevive</h3>
+          <p style="margin:0">Agrega la IP del refugio y conéctate con tu grupo.</p>
+          <div class="file-chip">◈ mythos.purga.tech</div><br>
+          <a class="btn btn-ghost magnetic" href="#servidor">⚡ Ir al refugio</a>
+          <ol class="list">
+            <li>Abre Minecraft.</li>
+            <li>Selecciona <strong>Forge 1.20.1</strong>.</li>
+            <li>Agrega la IP <strong>mythos.purga.tech</strong>.</li>
+            <li>Conéctate.</li>
+            <li><strong style="color:var(--gold)">Sobrevive.</strong></li>
+          </ol>
+        </article>
+      </div>
+      <p class="quote reveal" data-scramble-on-view>CUANDO ESTÉS PERDIDO EN LA OSCURIDAD, BUSCA LA LUZ.</p>
     </section>
 
-    <section class="panel section reveal" id="sobrevive" style="padding:25px">
-      <div class="panel-content">
-        <span class="eyebrow">Protocolo de despliegue · Paso 03</span>
-        <h2 class="panel-title" style="margin-top:10px">Sobrevive</h2>
-        <p class="panel-subtitle">Abre Minecraft, selecciona Forge 1.20.1, agrega la IP del refugio, conéctate y sobrevive.</p>
-        <div class="install-list" style="grid-template-columns:repeat(5,1fr)">
-          <div class="install-row"><span class="install-num">01</span><p>Abre Minecraft.</p></div>
-          <div class="install-row"><span class="install-num">02</span><p>Selecciona Forge 1.20.1.</p></div>
-          <div class="install-row"><span class="install-num">03</span><p>Agrega la IP.</p></div>
-          <div class="install-row"><span class="install-num">04</span><p>Conéctate.</p></div>
-          <div class="install-row"><span class="install-num">05</span><p><strong style="color:#e3b34c">Sobrevive.</strong></p></div>
-        </div>
-        <p style="margin-top:22px;color:#d6b062;font:700 13px var(--mono);letter-spacing:.1em">CUANDO ESTÉS PERDIDO EN LA OSCURIDAD, BUSCA LA LUZ.</p>
+    <!-- ===================== TELEMETRÍA ===================== -->
+    <section class="section" id="estado">
+      <div class="reveal">
+        <span class="eyebrow">Infraestructura cloud</span>
+        <h2 class="section-title">Telemetría del nodo</h2>
+        <p class="section-sub">El servidor se apaga solo tras 15 minutos sin supervivientes. Si alguien lo está configurando con agentes de IA, espera a que terminen y luego se apaga.</p>
+      </div>
+      <div class="telemetry">
+        <article class="panel tilt reveal" data-delay="1">
+          <span class="eyebrow">Radar de señal</span>
+          <div class="radar-wrap"><canvas id="radar"></canvas></div>
+        </article>
+        <article class="panel tilt reveal" data-delay="2">
+          <span class="eyebrow">El nodo de La Purga</span>
+          <div class="specs">
+            <div class="spec"><small>Nodo</small><strong>spokcillo</strong></div>
+            <div class="spec"><small>Instancia</small><strong>m7i-flex.large</strong></div>
+            <div class="spec"><small>Región</small><strong>us-east-2</strong></div>
+            <div class="spec"><small>Memoria</small><strong>8 GB</strong></div>
+            <div class="spec"><small>Auto-apagado</small><strong>15 min vacío</strong></div>
+            <div class="spec"><small>Agentes IA</small><strong>Espera a que terminen</strong></div>
+          </div>
+        </article>
+        <article class="panel tilt reveal" data-delay="3">
+          <div class="row-between"><span class="eyebrow">Registro de transmisiones</span><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div></div>
+          <div class="console" id="consoleBox" role="log" aria-live="polite"></div>
+          <div class="console-foot" id="lastSyncText">ÚLTIMA SINCRONIZACIÓN: PENDIENTE</div>
+        </article>
       </div>
     </section>
 
-    <section class="telemetry-grid section reveal" id="estado">
-      <article class="panel node-panel tilt-card">
-        <div class="panel-content">
-          <span class="eyebrow">Infraestructura cloud</span>
-          <h2 class="panel-title" style="margin-top:10px">El nodo de La Purga</h2>
-          <p class="panel-subtitle">Información de la instancia que gestiona el panel.</p>
-          <div class="spec-grid">
-            <div class="spec-tile"><small>Nombre del nodo</small><strong>spokcillo</strong></div>
-            <div class="spec-tile"><small>Instancia EC2</small><strong>i-0830d7dc6ccd4a515</strong></div>
-            <div class="spec-tile"><small>Región</small><strong>us-east-2</strong></div>
-            <div class="spec-tile"><small>Apagado automático</small><strong>20 min sin jugadores</strong></div>
-          </div>
-        </div>
-      </article>
-      <article class="panel console-panel tilt-card">
-        <div class="panel-content">
-          <div class="console-top"><div><span class="eyebrow">Actividad del sistema</span><h2 class="panel-title" style="margin-top:10px">Registro de transmisiones</h2></div><div class="console-lights" aria-hidden="true"><i></i><i></i><i></i></div></div>
-          <div class="console-box" id="consoleBox" role="log" aria-live="polite"></div>
-          <div class="console-foot" id="lastSyncText">ÚLTIMA SINCRONIZACIÓN: PENDIENTE</div>
-        </div>
-      </article>
-    </section>
-
-    <footer class="footer"><span><strong>THE LAST OF US // LA PURGA</strong> · Sobrevive a la infección.</span><span>SERVIDOR MINECRAFT · <strong>mythos.purga.tech</strong></span></footer>
+    <footer class="footer">
+      <span><strong>THE LAST OF US // LA PURGA</strong> · Sobrevive a la infección.</span>
+      <span>SERVIDOR MINECRAFT · <strong>mythos.purga.tech</strong></span>
+    </footer>
   </main>
-
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    // Contrato del backend y enlaces sincronizados
+  (() => {
+    "use strict";
+    // ================== Contrato del backend ==================
     const LAMBDA_URL = "https://77afljbzslil52vapd2xytpqte0ejcpo.lambda-url.us-east-2.on.aws/";
     const MODPACK_URL = "https://www.mediafire.com/file/41vra1hiidvpmog/mods.rar/file";
     const FIXED_DOMAIN = "mythos.purga.tech";
-
-    const state = {
-      mc: "checking",
-      mcIp: null,
-      syncInFlight: false,
-      pollInFlight: false,
-      lastSync: null,
-      awsError: false,
-      actionInFlight: false
-    };
+    const HOLD_MS = 1300;
+    const DEMO = new URLSearchParams(location.search).has("demo");
+    const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const FINE_POINTER = matchMedia("(pointer: fine)").matches;
 
     const $ = (id) => document.getElementById(id);
-    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
 
-    // Asegura que el botón de descarga y el botón de copiar usen exactamente la misma URL
-    const downloadModBtn = $("downloadModBtn");
-    if (downloadModBtn) downloadModBtn.href = MODPACK_URL;
+    const state = { mc: "checking", mcIp: null, syncInFlight: false, pollInFlight: false, actionInFlight: false, lastSync: null, stepTimes: {} };
 
-    function timeString() {
-      return new Date().toLocaleTimeString("es-CL", { hour12: false });
+    // ================== Modo demo (para probar sin AWS: ?demo) ==================
+    const demo = { s: "off", t: 0 };
+    async function demoFetch(method, body) {
+      await sleep(350);
+      const now = Date.now();
+      if (demo.s === "starting" && now - demo.t > 9000) demo.s = "on";
+      if (demo.s === "stopping" && now - demo.t > 7000) demo.s = "off";
+      if (method === "POST") {
+        const a = JSON.parse(body).action;
+        if (a === "start_mc" && demo.s === "off") { demo.s = "starting"; demo.t = now; }
+        if (a === "stop_mc" && demo.s === "on") { demo.s = "stopping"; demo.t = now; }
+      }
+      return { uiState: demo.s, ip: demo.s === "on" || demo.s === "starting" ? "3.15.10.81" : null };
     }
-
-    function showToast(message) {
-      const toast = $("toast");
-      toast.textContent = message;
-      toast.classList.add("show");
-      clearTimeout(showToast.timer);
-      showToast.timer = setTimeout(() => toast.classList.remove("show"), 3400);
-    }
-
-    function logEvent(message, kind = "") {
-      const box = $("consoleBox");
-      const line = document.createElement("div");
-      line.className = `log-line ${kind}`;
-      line.textContent = `[${timeString()}] ${message}`;
-      box.appendChild(line);
-      while (box.children.length > 60) box.removeChild(box.firstElementChild);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    async function copyText(value, label) {
+    async function api(method, body) {
+      if (DEMO) return demoFetch(method, body);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), method === "GET" ? 10000 : 15000);
       try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(value);
-        } else {
-          const field = document.createElement("textarea");
-          field.value = value;
-          field.style.position = "fixed";
-          field.style.opacity = "0";
-          document.body.appendChild(field);
-          field.select();
-          const copied = document.execCommand("copy");
-          field.remove();
-          if (!copied) throw new Error("No se pudo acceder al portapapeles");
+        const opts = { method, cache: "no-store", signal: controller.signal };
+        if (body) { opts.headers = { "Content-Type": "application/json" }; opts.body = body; }
+        const res = await fetch(LAMBDA_URL, opts);
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        return data;
+      } finally { clearTimeout(timer); }
+    }
+
+    // ================== Utilidades de interfaz ==================
+    const timeStr = () => new Date().toLocaleTimeString("es-CL", { hour12: false });
+    function toast(msg) {
+      const t = $("toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 3400);
+    }
+    // Registro con efecto de máquina de escribir (cola para no mezclar líneas)
+    const logQueue = []; let logBusy = false;
+    function logEvent(message, kind = "") { logQueue.push({ message, kind }); if (!logBusy) drainLog(); }
+    async function drainLog() {
+      logBusy = true;
+      const box = $("consoleBox");
+      while (logQueue.length) {
+        const { message, kind } = logQueue.shift();
+        const ln = document.createElement("div"); ln.className = "ln";
+        const t = document.createElement("span"); t.className = "t"; t.textContent = `[${timeStr()}] `;
+        const m = document.createElement("span"); m.className = `${kind} caret`;
+        ln.append(t, m); box.appendChild(ln);
+        while (box.children.length > 80) box.removeChild(box.firstElementChild);
+        if (REDUCED) m.textContent = message;
+        else for (let i = 1; i <= message.length; i += 2) { m.textContent = message.slice(0, i); box.scrollTop = box.scrollHeight; await sleep(9); }
+        m.textContent = message; m.classList.remove("caret"); box.scrollTop = box.scrollHeight;
+      }
+      logBusy = false;
+    }
+    async function copyText(value, label, btn) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
+        else {
+          const f = document.createElement("textarea"); f.value = value; f.style.position = "fixed"; f.style.opacity = "0";
+          document.body.appendChild(f); f.select(); const ok = document.execCommand("copy"); f.remove(); if (!ok) throw 0;
         }
-        showToast(`${label} copiada`);
-        logEvent(`${label} copiada al portapapeles.`, "ok");
-      } catch (error) {
-        showToast("No se pudo copiar automáticamente. Selecciona la dirección y cópiala.");
-        logEvent(`No se pudo copiar ${label.toLowerCase()}.`, "warn");
-      }
+        toast(`${label} copiada`); logEvent(`${label} copiada al portapapeles.`, "ok");
+        if (btn) { const old = btn.textContent; btn.classList.add("ok"); btn.textContent = "✓ Copiado"; setTimeout(() => { btn.classList.remove("ok"); btn.textContent = old; }, 1600); }
+      } catch { toast("No se pudo copiar. Selecciona la dirección y cópiala."); }
     }
 
-    function setAwsStatus(mode, label) {
-      const dot = $("awsDot");
-      dot.className = `status-dot ${mode}`;
-      $("awsStatusText").textContent = label;
+    // ================== Texto "descifrado" ==================
+    const GLYPHS = "▓▒░█<>/\\|=+*#%&@$ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    function scramble(el, duration = 1400) {
+      const finalText = el.dataset.text || el.textContent; el.dataset.text = finalText;
+      if (REDUCED) { el.textContent = finalText; return; }
+      const start = performance.now();
+      const order = [...finalText].map((_, i) => i / finalText.length * .6 + Math.random() * .4);
+      (function frame(now) {
+        const p = clamp((now - start) / duration, 0, 1);
+        el.textContent = [...finalText].map((c, i) => c === " " ? " " : (p >= order[i] ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join("");
+        if (p < 1) requestAnimationFrame(frame);
+      })(start);
     }
 
+    // ================== Render del estado ==================
+    const LABELS = { checking: "Consultando…", unknown: "Sin confirmar", off: "Refugio apagado", starting: "Encendiendo…", stopping: "Apagando…", on: "Refugio activo" };
+    const CORE_LABELS = { checking: "CONSULTANDO", unknown: "SIN SEÑAL", off: "MANTÉN PARA ENCENDER", starting: "ARRANCANDO", stopping: "APAGANDO", on: "MANTÉN PARA APAGAR" };
+    const HELP = {
+      checking: "Sincronizando con AWS…",
+      unknown: "No hay respuesta de AWS. Prueba a actualizar el estado.",
+      off: "Mantén presionado el núcleo 1 segundo para encender. Minecraft tarda unos 3 minutos en estar listo.",
+      starting: "La VM está despertando. El mundo estará listo en unos 3 minutos.",
+      stopping: "Guardando el mundo y apagando la VM…",
+      on: "Conéctate a mythos.purga.tech. Se apaga solo tras 15 min sin jugadores."
+    };
+    function stamp(key) { if (!state.stepTimes[key]) state.stepTimes[key] = timeStr(); return state.stepTimes[key]; }
     function renderPipeline() {
-      const stepEls = [$("step1"), $("step2"), $("step3"), $("step4")];
-      stepEls.forEach(el => el.className = "status-step");
-      const text = (id, value) => $(id).textContent = value;
-
-      if (state.mc === "on") {
-        stepEls.forEach(el => el.classList.add("done"));
-        text("step1Text", "EC2 encendida");
-        text("step2Text", state.mcIp || "IPv4 asignada");
-        text("step3Text", "Nodo en ejecución");
-        text("step4Text", "Refugio disponible");
-      } else if (state.mc === "starting") {
-        stepEls[0].classList.add("done"); stepEls[1].classList.add("active"); stepEls[2].classList.add("active");
-        text("step1Text", "Despertando EC2…");
-        text("step2Text", state.mcIp || "Asignando IPv4…");
-        text("step3Text", "Iniciando servicios…");
-        text("step4Text", "Preparando refugio…");
-      } else if (state.mc === "stopping") {
-        stepEls[0].classList.add("active");
-        text("step1Text", "Apagando nodo…");
-        text("step2Text", "Liberando IPv4…");
-        text("step3Text", "Deteniendo servicios…");
-        text("step4Text", "Cerrando refugio…");
-      } else if (state.mc === "off") {
-        text("step1Text", "Nodo apagado"); text("step2Text", "En espera");
-        text("step3Text", "En reposo"); text("step4Text", "Offline");
+      const els = [1, 2, 3, 4].map(n => $("step" + n));
+      els.forEach(e => e.className = "pstep");
+      const set = (n, txt, cls, time) => { $("step" + n + "Text").textContent = txt; if (cls) els[n - 1].classList.add(cls); $("step" + n + "Time").textContent = time || ""; };
+      const s = state.mc;
+      if (s !== "starting" && s !== "on") state.stepTimes = {};
+      if (s === "on") {
+        set(1, "EC2 encendida", "done", stamp(1)); set(2, state.mcIp || "IPv4 asignada", "done", stamp(2));
+        set(3, "Mundo en ejecución", "done", stamp(3)); set(4, "Refugio disponible", "done", stamp(4));
+      } else if (s === "starting") {
+        set(1, "Despertando EC2…", "done", stamp(1));
+        set(2, state.mcIp || "Asignando IPv4…", state.mcIp ? "done" : "active", state.mcIp ? stamp(2) : "");
+        set(3, "Iniciando servicios…", "active"); set(4, "Preparando refugio…");
+      } else if (s === "stopping") {
+        set(1, "Apagando nodo…", "active"); set(2, "Liberando IPv4…"); set(3, "Guardando el mundo…"); set(4, "Cerrando refugio…");
+      } else if (s === "off") {
+        set(1, "Nodo apagado"); set(2, "En espera"); set(3, "En reposo"); set(4, "Offline");
       } else {
-        text("step1Text", "Sin confirmar"); text("step2Text", "Esperando AWS");
-        text("step3Text", "Sin datos"); text("step4Text", "Estado desconocido");
+        set(1, "Sin confirmar"); set(2, "Esperando AWS"); set(3, "Sin datos"); set(4, "Estado desconocido");
       }
     }
-
     function renderUI() {
-      const labels = {
-        checking: "Consultando AWS…", unknown: "Sin confirmar", off: "Detenido",
-        starting: "Iniciando mundo…", stopping: "Apagando mundo…", on: "En ejecución"
-      };
-      const badge = $("mcBadge");
-      const dot = $("mcDot");
-      badge.className = `server-badge ${state.mc === "on" ? "on" : state.mc === "starting" || state.mc === "stopping" ? state.mc : state.mc === "unknown" || state.mc === "checking" ? "unknown" : ""}`;
-      dot.className = `status-dot ${state.mc === "on" ? "online" : state.mc === "starting" || state.mc === "stopping" || state.mc === "checking" ? "busy" : state.mc === "unknown" ? "error" : ""}`;
-      $("mcStatusLabel").textContent = labels[state.mc] || "Sin confirmar";
-
+      const s = state.mc;
+      document.body.dataset.state = s;
+      $("mcStatusLabel").textContent = LABELS[s] || "Sin confirmar";
+      $("coreLabel").textContent = CORE_LABELS[s] || "";
+      $("coreHelp").textContent = HELP[s] || "";
+      $("hudState").textContent = (LABELS[s] || "").toUpperCase();
       if (state.mcIp) {
         $("mcIpDisplay").textContent = state.mcIp;
-        $("mcIpHint").textContent = state.mc === "off" ? "Última IPv4 informada por AWS. Puede cambiar al volver a encender." : "IPv4 pública que AWS informa para la VM actual.";
+        $("mcIpHint").textContent = s === "off" ? "Última IPv4 informada. Cambiará al volver a encender." : "IPv4 pública actual de la VM.";
         $("copyIpBtn").disabled = false;
       } else {
-        $("mcIpDisplay").textContent = state.mc === "checking" ? "Consultando…" : state.mc === "starting" ? "Asignando IPv4…" : "Aún no asignada";
-        $("mcIpHint").textContent = state.mc === "off" ? "AWS asignará una IPv4 pública cuando se encienda la VM." : "La dirección aparecerá cuando AWS la informe.";
+        $("mcIpDisplay").textContent = s === "checking" ? "Consultando…" : s === "starting" ? "Asignando IPv4…" : "Aún no asignada";
+        $("mcIpHint").textContent = s === "off" ? "AWS asignará una IPv4 al encender la VM." : "Aparecerá cuando AWS la informe.";
         $("copyIpBtn").disabled = true;
       }
-
-      const busy = state.actionInFlight || ["checking", "unknown", "starting", "stopping"].includes(state.mc);
-      $("startMcBtn").disabled = busy || state.mc === "on";
-      $("stopMcBtn").disabled = busy || state.mc !== "on";
-      const startText = $("startMcBtn").querySelector("span:last-child");
-      startText.textContent = state.mc === "on" ? "Servidor encendido" : state.mc === "starting" ? "Encendiendo…" : state.mc === "checking" || state.mc === "unknown" ? "Esperando estado AWS…" : "Encender servidor";
-      const stopText = $("stopMcBtn").querySelector("span:last-child");
-      stopText.textContent = state.mc === "stopping" ? "Apagando…" : state.mc === "off" ? "Servidor apagado" : "Apagar servidor";
+      const busy = state.actionInFlight || ["checking", "unknown", "starting", "stopping"].includes(s);
+      $("startMcBtn").disabled = busy || s === "on";
+      $("stopMcBtn").disabled = busy || s !== "on";
+      $("coreBtn").disabled = busy;
+      renderTicks();
       renderPipeline();
     }
 
+    // Marcas del núcleo (60 segmentos)
+    const TICK_COUNT = 60; const tickEls = [];
+    (function buildTicks() {
+      const g = $("ticks"); const NS = "http://www.w3.org/2000/svg";
+      for (let i = 0; i < TICK_COUNT; i++) {
+        const a = i / TICK_COUNT * Math.PI * 2, r1 = 88, r2 = i % 5 === 0 ? 98 : 94;
+        const l = document.createElementNS(NS, "line");
+        l.setAttribute("x1", 100 + Math.cos(a) * r1); l.setAttribute("y1", 100 + Math.sin(a) * r1);
+        l.setAttribute("x2", 100 + Math.cos(a) * r2); l.setAttribute("y2", 100 + Math.sin(a) * r2);
+        l.setAttribute("class", "tick"); g.appendChild(l); tickEls.push(l);
+      }
+    })();
+    let tickAnim = 0;
+    function renderTicks() {
+      cancelAnimationFrame(tickAnim);
+      const s = state.mc;
+      if (s === "on") tickEls.forEach(t => t.classList.add("lit"));
+      else if (s === "starting" || s === "stopping") {
+        const loop = (now) => {
+          const head = Math.floor(now / 40) % TICK_COUNT;
+          tickEls.forEach((t, i) => t.classList.toggle("lit", ((i - head + TICK_COUNT) % TICK_COUNT) < 14));
+          tickAnim = requestAnimationFrame(loop);
+        };
+        tickAnim = requestAnimationFrame(loop);
+      } else tickEls.forEach(t => t.classList.remove("lit"));
+    }
+
+    // ================== Sincronización con AWS ==================
     async function syncAws({ quiet = false } = {}) {
       if (state.syncInFlight) return false;
       state.syncInFlight = true;
-      if (!quiet) setAwsStatus("busy", "SINCRONIZANDO");
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
+      if (!quiet) { setAws("busy", "SINCRONIZANDO"); $("syncBtn").classList.add("spin"); }
       try {
-        const response = await fetch(LAMBDA_URL, { method: "GET", cache: "no-store", signal: controller.signal });
-        const data = await response.json();
-        if (!response.ok || data.error) throw new Error(data.error || `Respuesta HTTP ${response.status}`);
-        if (!["off", "starting", "stopping", "on"].includes(data.uiState)) {
-          throw new Error("La respuesta de AWS no incluye un uiState reconocido.");
-        }
-
-        const previousState = state.mc;
-        const previousIp = state.mcIp;
+        const data = await api("GET");
+        if (!["off", "starting", "stopping", "on"].includes(data.uiState)) throw new Error("estado no reconocido");
+        const prev = state.mc, prevIp = state.mcIp;
         state.mc = data.uiState;
         state.mcIp = typeof data.ip === "string" && data.ip.trim() ? data.ip.trim() : null;
         state.lastSync = new Date();
-        state.awsError = false;
-        setAwsStatus("online", "AWS CONECTADO");
-        $("lastSyncText").textContent = `ÚLTIMA SINCRONIZACIÓN: ${state.lastSync.toLocaleTimeString("es-CL", { hour12: false })}`;
-
-        if (previousState !== state.mc || previousIp !== state.mcIp) {
-          if (state.mc === "on") logEvent(`Refugio en ejecución. IPv4 informada: ${state.mcIp || "no recibida"}.`, "ok");
-          else if (state.mc === "off" && previousState !== "off") logEvent("AWS informa que la instancia está detenida.", "warn");
+        setAws("online", DEMO ? "MODO DEMO" : "AWS CONECTADO");
+        $("lastSyncText").textContent = `ÚLTIMA SINCRONIZACIÓN: ${timeStr()}`;
+        if (prev !== state.mc || prevIp !== state.mcIp) {
+          if (state.mc === "on") logEvent(`Refugio en ejecución. IPv4: ${state.mcIp || "no recibida"}.`, "ok");
+          else if (state.mc === "off") logEvent("AWS informa que la instancia está detenida.", "warn");
           else if (state.mc === "starting") logEvent("AWS está iniciando la instancia.", "warn");
           else if (state.mc === "stopping") logEvent("AWS está apagando la instancia.", "warn");
-          else if (state.mcIp) logEvent(`IPv4 dinámica actualizada: ${state.mcIp}.`, "ok");
         }
         renderUI();
+        if ((state.mc === "starting" || state.mc === "stopping") && !state.pollInFlight) void pollUntil(state.mc === "starting" ? "on" : "off");
         return true;
-      } catch (error) {
-        state.awsError = true;
-        setAwsStatus("error", "AWS SIN RESPUESTA");
+      } catch (err) {
+        setAws("error", "AWS SIN RESPUESTA");
         if (state.mc === "checking") state.mc = "unknown";
         renderUI();
-        if (!quiet) {
-          const message = error.name === "AbortError" ? "Tiempo de espera agotado al consultar AWS." : `No se pudo sincronizar con AWS: ${error.message}`;
-          logEvent(message, "err");
-          showToast("No se pudo consultar el estado de AWS.");
-        }
+        if (!quiet) { logEvent(err.name === "AbortError" ? "Tiempo de espera agotado al consultar AWS." : `No se pudo sincronizar con AWS: ${err.message}`, "err"); toast("No se pudo consultar el estado de AWS."); }
         return false;
       } finally {
-        clearTimeout(timeout);
-        state.syncInFlight = false;
+        state.syncInFlight = false; $("syncBtn").classList.remove("spin");
       }
     }
+    function setAws(mode, label) { $("awsDot").className = `dot ${mode}`; $("awsStatusText").textContent = label; }
 
     async function pollUntil(target) {
       if (state.pollInFlight) return;
       state.pollInFlight = true;
       try {
-        for (let attempt = 0; attempt < 42; attempt++) {
+        for (let i = 0; i < 60; i++) {
           await sleep(3500);
           await syncAws({ quiet: true });
           if (state.mc === target) {
-            showToast(target === "on" ? "La Purga está activa. ¡Busca la luz!" : "El refugio se apagó correctamente.");
+            toast(target === "on" ? "El refugio está activo. ¡Busca la luz!" : "El refugio se apagó correctamente.");
+            burst(target === "on" ? "#b6e39a" : "#f0bf55");
             return;
           }
         }
-        logEvent("La orden fue enviada; el estado seguirá sincronizándose en segundo plano.", "warn");
-        showToast("Orden enviada. AWS todavía está procesando el cambio.");
-      } finally {
-        state.pollInFlight = false;
-      }
+        logEvent("La orden fue enviada; el estado seguirá sincronizándose.", "warn");
+      } finally { state.pollInFlight = false; }
     }
 
     async function sendServerPower(target) {
       if (state.actionInFlight) return;
       const isStart = target === "on";
-      if (state.mc === (isStart ? "on" : "off")) {
-        showToast(isStart ? "El servidor ya está encendido." : "El servidor ya está apagado.");
-        return;
-      }
-      if (["checking", "unknown", "starting", "stopping"].includes(state.mc)) {
-        showToast("Espera a que AWS confirme el estado actual.");
-        return;
-      }
-
+      if (state.mc === (isStart ? "on" : "off")) { toast(isStart ? "El servidor ya está encendido." : "El servidor ya está apagado."); return; }
+      if (["checking", "unknown", "starting", "stopping"].includes(state.mc)) { toast("Espera a que AWS confirme el estado actual."); return; }
       state.actionInFlight = true;
-      state.mc = isStart ? "starting" : "stopping";
-      renderUI();
-      const actionName = isStart ? "start_mc" : "stop_mc";
-      logEvent(`Enviando orden '${actionName}' a AWS Lambda…`, "warn");
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
+      const action = isStart ? "start_mc" : "stop_mc";
+      state.mc = isStart ? "starting" : "stopping"; renderUI();
+      logEvent(`Enviando orden '${action}' a AWS Lambda…`, "warn");
       try {
-        const response = await fetch(LAMBDA_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: actionName }),
-          signal: controller.signal
-        });
-        const data = await response.json();
-        if (!response.ok || data.error) throw new Error(data.error || `Respuesta HTTP ${response.status}`);
-        if (["off", "starting", "stopping", "on"].includes(data.uiState)) state.mc = data.uiState;
+        const data = await api("POST", JSON.stringify({ action }));
+        if (["off", "starting", "stopping", "on"].includes(data.uiState) && data.uiState !== (isStart ? "off" : "on")) state.mc = data.uiState;
         if (typeof data.ip === "string" && data.ip.trim()) state.mcIp = data.ip.trim();
-        renderUI();
-        showToast(isStart ? "⚡ Orden de encendido enviada." : "■ Orden de apagado enviada.");
-        logEvent(`AWS aceptó la orden '${actionName}'.`, "ok");
+        toast(isStart ? "⚡ Orden de encendido enviada." : "■ Orden de apagado enviada.");
+        logEvent(`AWS aceptó la orden '${action}'.`, "ok");
+        shockwave();
+        state.actionInFlight = false; renderUI();
         void pollUntil(isStart ? "on" : "off");
-      } catch (error) {
-        state.mc = "unknown";
-        renderUI();
-        const message = error.name === "AbortError"
-          ? `Tiempo de espera agotado al enviar '${actionName}'.`
-          : `No se pudo completar '${actionName}': ${error.message}`;
-        showToast("AWS no aceptó la orden. Revisa la conexión y Lambda.");
-        logEvent(message, "err");
+      } catch (err) {
+        state.mc = "unknown"; state.actionInFlight = false; renderUI();
+        toast("AWS no aceptó la orden. Revisa la conexión.");
+        logEvent(err.name === "AbortError" ? `Tiempo agotado al enviar '${action}'.` : `No se pudo completar '${action}': ${err.message}`, "err");
         await syncAws({ quiet: true });
-      } finally {
-        clearTimeout(timeout);
-        state.actionInFlight = false;
-        renderUI();
+      } finally { state.actionInFlight = false; renderUI(); }
+    }
+
+    // ================== Núcleo: mantener presionado ==================
+    (function holdToActivate() {
+      const btn = $("coreBtn"), ring = $("holdRing"), C = 452.4;
+      let start = 0, raf = 0, holding = false;
+      const reset = () => { holding = false; cancelAnimationFrame(raf); btn.classList.remove("holding"); ring.style.transition = "stroke-dashoffset .35s"; ring.style.strokeDashoffset = C; };
+      const down = (e) => {
+        if (btn.disabled || holding) return;
+        if (e.type === "keydown" && e.key !== " " && e.key !== "Enter") return;
+        if (e.type === "keydown" && e.repeat) return;
+        e.preventDefault();
+        holding = true; start = performance.now(); btn.classList.add("holding"); ring.style.transition = "none";
+        const loop = (now) => {
+          const p = clamp((now - start) / HOLD_MS, 0, 1);
+          ring.style.strokeDashoffset = C * (1 - p);
+          if (navigator.vibrate && p > 0 && Math.random() < .05) navigator.vibrate(5);
+          if (p >= 1) { reset(); if (navigator.vibrate) navigator.vibrate([20, 40, 30]); sendServerPower(state.mc === "on" ? "off" : "on"); return; }
+          raf = requestAnimationFrame(loop);
+        };
+        raf = requestAnimationFrame(loop);
+      };
+      const up = (e) => { if (!holding) return; if (e.type === "keyup" && e.key !== " " && e.key !== "Enter") return; reset(); if (state.mc === "on" || state.mc === "off") toast("Mantén presionado el núcleo hasta que el anillo se complete."); };
+      btn.addEventListener("pointerdown", down); btn.addEventListener("keydown", down);
+      ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, up));
+      btn.addEventListener("keyup", up);
+      btn.addEventListener("contextmenu", e => e.preventDefault());
+    })();
+    // Botones normales con confirmación para apagar
+    $("startMcBtn").addEventListener("click", () => sendServerPower("on"));
+    $("stopMcBtn").addEventListener("click", () => { if (confirmStop()) sendServerPower("off"); });
+    function confirmStop() {
+      const b = $("stopMcBtn");
+      if (b.dataset.armed) { delete b.dataset.armed; b.textContent = "■ Apagar"; return true; }
+      b.dataset.armed = "1"; b.textContent = "¿Seguro? Toca otra vez";
+      setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = "■ Apagar"; } }, 3000);
+      return false;
+    }
+    $("syncBtn").addEventListener("click", () => syncAws());
+    $("copyDomainBtn").addEventListener("click", e => copyText(FIXED_DOMAIN, "Dirección fija", e.currentTarget));
+    $("copyIpBtn").addEventListener("click", e => { if (state.mcIp) copyText(state.mcIp, "IPv4 de la VM", e.currentTarget); });
+    $("copyModLinkBtn").addEventListener("click", e => copyText(MODPACK_URL, "Enlace de mods", e.currentTarget));
+    $("downloadModBtn").href = MODPACK_URL;
+
+    // ================== Partículas: esporas y luciérnagas ==================
+    const fx = $("fx"), ctx = fx.getContext("2d");
+    let W = 0, H = 0, DPR = 1; const pointer = { x: innerWidth / 2, y: innerHeight * .4, tx: innerWidth / 2, ty: innerHeight * .4, active: false };
+    let spores = [], flies = [], sparks = [];
+    function resizeFx() {
+      DPR = Math.min(devicePixelRatio || 1, 1.75); W = innerWidth; H = innerHeight;
+      fx.width = W * DPR; fx.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      const area = W * H / 1e6;
+      const nS = REDUCED ? 0 : Math.round(clamp(area * 90, 40, 170));
+      const nF = REDUCED ? 0 : Math.round(clamp(area * 20, 10, 38));
+      spores = Array.from({ length: nS }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random(), vx: 0, vy: 0, s: Math.random() * 1000 }));
+      flies = Array.from({ length: nF }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, ph: Math.random() * 6.28, sp: .4 + Math.random() * .8, hx: Math.random() * W, hy: Math.random() * H }));
+    }
+    // Campo de flujo pseudo-ruido (suma de senos) para que las esporas floten de forma orgánica
+    const flow = (x, y, t) => Math.sin(x * .0021 + t * .00021) + Math.cos(y * .0027 - t * .00017) + Math.sin((x + y) * .0013 + t * .0001);
+    let scrollVel = 0, lastScroll = scrollY;
+    function drawFx(t) {
+      ctx.clearRect(0, 0, W, H);
+      pointer.x = lerp(pointer.x, pointer.tx, .12); pointer.y = lerp(pointer.y, pointer.ty, .12);
+      const sv = scrollY - lastScroll; lastScroll = scrollY; scrollVel = lerp(scrollVel, sv, .1);
+      // Esporas
+      for (const p of spores) {
+        const a = flow(p.x, p.y, t) * 1.4;
+        p.vx = lerp(p.vx, Math.cos(a) * (.15 + p.z * .35), .04);
+        p.vy = lerp(p.vy, Math.sin(a) * (.12 + p.z * .3) - .08 - scrollVel * .04 * p.z, .04);
+        const dx = p.x - pointer.x, dy = p.y - pointer.y, d2 = dx * dx + dy * dy;
+        if (pointer.active && d2 < 22000) { const f = (1 - d2 / 22000) * 1.6; p.vx += dx / Math.sqrt(d2 + 1) * f; p.vy += dy / Math.sqrt(d2 + 1) * f; }
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10; if (p.y < -10) p.y = H + 10; if (p.y > H + 10) p.y = -10;
+        const lit = pointer.active ? clamp(1 - Math.sqrt(d2) / 380, 0, 1) : 0;
+        ctx.fillStyle = `rgba(${lerp(160, 255, lit) | 0},${lerp(190, 232, lit) | 0},${lerp(150, 180, lit) | 0},${.12 + p.z * .28 + lit * .4})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, .6 + p.z * 1.5, 0, 6.283); ctx.fill();
+      }
+      // Luciérnagas: vagan, se acercan a la luz del cursor y parpadean
+      ctx.globalCompositeOperation = "lighter";
+      const on = document.body.dataset.state === "on";
+      for (const f of flies) {
+        if (Math.random() < .005) { f.hx = Math.random() * W; f.hy = Math.random() * H; }
+        const tx = pointer.active ? lerp(f.hx, pointer.x, .35) : f.hx, ty = pointer.active ? lerp(f.hy, pointer.y, .35) : f.hy;
+        f.vx = lerp(f.vx, (tx - f.x) * .002 * f.sp + Math.sin(t * .002 + f.ph) * .3, .05);
+        f.vy = lerp(f.vy, (ty - f.y) * .002 * f.sp + Math.cos(t * .0017 + f.ph) * .3, .05);
+        f.x += f.vx; f.y += f.vy;
+        const glow = (Math.sin(t * .003 * f.sp + f.ph) * .5 + .5) ** 3 * (on ? 1 : .75);
+        if (glow < .02) continue;
+        const r = 14 + glow * 16;
+        const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+        g.addColorStop(0, `rgba(255,236,160,${.85 * glow})`); g.addColorStop(.25, `rgba(240,191,85,${.35 * glow})`); g.addColorStop(1, "rgba(240,191,85,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 6.283); ctx.fill();
+      }
+      // Chispas de las explosiones
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vx *= .97; s.vy = s.vy * .97 + .03; s.life -= .012;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.fillStyle = s.c.replace("A", s.life.toFixed(3)); ctx.beginPath(); ctx.arc(s.x, s.y, 1.2 + s.life * 2, 0, 6.283); ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
+    function hexA(hex) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},A)`; }
+    function burst(color, x, y) {
+      if (REDUCED) return;
+      const r = $("core").getBoundingClientRect();
+      x = x ?? r.left + r.width / 2; y = y ?? r.top + r.height / 2;
+      const c = hexA(color);
+      for (let i = 0; i < 120; i++) { const a = Math.random() * 6.283, v = 1 + Math.random() * 6; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .6 + Math.random() * .6, c }); }
+    }
+    function shockwave() {
+      burst(state.mc === "stopping" ? "#f0bf55" : "#b6e39a");
+      const core = $("core"); if (REDUCED || !core.animate) return;
+      core.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 500, easing: "cubic-bezier(.2,.9,.3,1.4)" });
+    }
+
+    // ================== Escena: ciudad en ruinas procedural ==================
+    const sceneFx = $("sceneFx"), sctx = sceneFx.getContext("2d");
+    const windows = [];
+    function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+    function buildCity() {
+      const NS = "http://www.w3.org/2000/svg", R = rng(1984);
+      const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+      const layers = [
+        { el: $("farLayer"), base: 470, minH: 120, maxH: 260, minW: 34, maxW: 70, fill: "#122019", winA: .25, n: 13 },
+        { el: $("midLayer"), base: 500, minH: 150, maxH: 330, minW: 50, maxW: 95, fill: "#0e1913", winA: .5, n: 9 },
+        { el: $("nearLayer"), base: 530, minH: 170, maxH: 380, minW: 70, maxW: 130, fill: "#09110c", winA: .8, n: 6 }
+      ];
+      layers.forEach((L, li) => {
+        let x = -30;
+        for (let b = 0; b < L.n && x < 640; b++) {
+          const w = L.minW + R() * (L.maxW - L.minW), h = L.minH + R() * (L.maxH - L.minH);
+          const top = L.base - h, tilt = (R() - .5) * (li === 2 ? 8 : 4);
+          // Techo roto: línea irregular
+          let d = `M${x} ${L.base} L${x} ${top + R() * 20}`;
+          const segs = 3 + (R() * 4 | 0);
+          for (let s = 1; s <= segs; s++) d += ` L${x + w * s / segs} ${top + (R() < .45 ? R() * h * .35 : R() * 14)}`;
+          d += ` L${x + w} ${L.base} Z`;
+          const g = mk("g", { transform: `rotate(${tilt} ${x + w / 2} ${L.base})` }, L.el);
+          mk("path", { d, fill: L.fill }, g);
+          // Ventanas
+          const cols = Math.max(2, (w / 14) | 0), rows = Math.max(3, (h / 18) | 0);
+          for (let r = 2; r < rows; r++) for (let c = 0; c < cols; c++) {
+            if (R() < .35) continue;
+            const wx = x + 6 + c * ((w - 12) / cols), wy = top + 16 + r * ((h - 20) / rows);
+            if (wy < top + h * .3 && R() < .5) continue;
+            const lit = R() < .12;
+            const rect = mk("rect", { x: wx.toFixed(1), y: wy.toFixed(1), width: ((w - 12) / cols * .55).toFixed(1), height: 6, fill: lit ? `rgba(240,191,85,${L.winA * .8})` : `rgba(160,200,140,${L.winA * .08})`, class: "win" }, g);
+            if (lit || R() < .06) windows.push({ el: rect, a: L.winA, lit, ph: R() * 10 });
+          }
+          // Enredaderas colgando desde el techo
+          if (R() < .8) {
+            const vines = 1 + (R() * 3 | 0);
+            for (let v = 0; v < vines; v++) {
+              const vx = x + R() * w, vy = top + R() * 30, len = 40 + R() * (h * .6);
+              let vd = `M${vx.toFixed(1)} ${vy.toFixed(1)}`;
+              for (let k = 1; k <= 5; k++) vd += ` Q${(vx + (R() - .5) * 26).toFixed(1)} ${(vy + len * (k - .5) / 5).toFixed(1)} ${(vx + (R() - .5) * 10).toFixed(1)} ${(vy + len * k / 5).toFixed(1)}`;
+              const p = mk("path", { d: vd, class: "vine", "stroke-width": (1 + li * .8).toFixed(1) }, g);
+              p.style.setProperty("--len", Math.ceil(len * 1.4)); p.style.animationDelay = (1.2 + R() * 2.5).toFixed(2) + "s";
+              p.style.stroke = li === 2 ? "#4e7d43" : li === 1 ? "#365c30" : "#28442a";
+            }
+          }
+          x += w + R() * (li === 2 ? 40 : 14);
+        }
+      });
+      // Árboles y maleza al frente
+      const ground = $("groundLayer");
+      for (let i = 0; i < 9; i++) {
+        const tx = R() * 600, ty = 520 + R() * 10, s = .6 + R() * .9;
+        const g = mk("g", { transform: `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${s.toFixed(2)})` }, ground);
+        mk("path", { d: "M0 0 L-3 -60 L3 -60 Z", fill: "#0b140d" }, g);
+        for (let k = 0; k < 4; k++) mk("ellipse", { cx: ((R() - .5) * 40).toFixed(1), cy: (-60 - R() * 40).toFixed(1), rx: (16 + R() * 18).toFixed(1), ry: (12 + R() * 12).toFixed(1), fill: k % 2 ? "#13251a" : "#0f1d14" }, g);
+      }
+      for (let i = 0; i < 70; i++) {
+        const gx = R() * 620 - 10, gy = 510 + R() * 40, gh = 8 + R() * 22;
+        mk("path", { d: `M${gx.toFixed(1)} ${gy.toFixed(1)} q ${((R() - .5) * 10).toFixed(1)} ${(-gh / 2).toFixed(1)} ${((R() - .5) * 8).toFixed(1)} ${(-gh).toFixed(1)}`, stroke: R() < .5 ? "#1f3a22" : "#2c4d2a", "stroke-width": 1.4, fill: "none" }, ground);
+      }
+    }
+    // Parallax de la escena según el puntero
+    const scene = $("scene"), sceneLayers = [...document.querySelectorAll(".scene .layer")];
+    let sceneTarget = { x: 0, y: 0 }, sceneNow = { x: 0, y: 0 };
+    if (FINE_POINTER && !REDUCED) {
+      scene.addEventListener("pointermove", e => { const r = scene.getBoundingClientRect(); sceneTarget.x = (e.clientX - r.left) / r.width - .5; sceneTarget.y = (e.clientY - r.top) / r.height - .5; });
+      scene.addEventListener("pointerleave", () => { sceneTarget.x = 0; sceneTarget.y = 0; });
+    }
+    let sceneW = 0, sceneH = 0, rain = [];
+    function resizeScene() {
+      const r = scene.getBoundingClientRect(); sceneW = r.width; sceneH = r.height;
+      sceneFx.width = sceneW * DPR; sceneFx.height = sceneH * DPR; sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      rain = REDUCED ? [] : Array.from({ length: 90 }, () => ({ x: Math.random() * sceneW, y: Math.random() * sceneH, l: 6 + Math.random() * 14, v: 4 + Math.random() * 5 }));
+    }
+    let sceneVisible = true;
+    function drawScene(t) {
+      sceneNow.x = lerp(sceneNow.x, sceneTarget.x, .06); sceneNow.y = lerp(sceneNow.y, sceneTarget.y, .06);
+      const sy = clamp(scrollY / 600, 0, 1);
+      for (const L of sceneLayers) { const d = +L.dataset.depth; L.style.transform = `translate(${(-sceneNow.x * d).toFixed(2)}px, ${(-sceneNow.y * d * .5 + sy * d * 1.2).toFixed(2)}px)`; }
+      if (!sceneVisible) return;
+      sctx.clearRect(0, 0, sceneW, sceneH);
+      // Lluvia fina con viento
+      sctx.strokeStyle = "rgba(170,200,180,.16)"; sctx.lineWidth = 1; sctx.beginPath();
+      for (const d of rain) { d.y += d.v; d.x -= d.v * .25; if (d.y > sceneH) { d.y = -20; d.x = Math.random() * (sceneW + 60); } sctx.moveTo(d.x, d.y); sctx.lineTo(d.x + d.l * .25, d.y - d.l); }
+      sctx.stroke();
+      // Ventanas que parpadean según el estado del servidor
+      const st = document.body.dataset.state;
+      if ((t | 0) % 4 === 0) for (const w of windows) {
+        let on = w.lit;
+        if (st === "on") on = w.lit || Math.sin(t * .0005 + w.ph) > .2;
+        else if (st === "starting") on = Math.sin(t * .006 + w.ph * 3) > .3;
+        else if (st === "stopping") on = w.lit && Math.sin(t * .01 + w.ph) > 0;
+        const fl = on && Math.random() < .004 ? .2 : 1;
+        w.el.setAttribute("fill", on ? `rgba(240,191,85,${(w.a * .85 * fl).toFixed(2)})` : `rgba(160,200,140,${(w.a * .08).toFixed(2)})`);
       }
     }
 
-    // Acciones directas
-    $("startMcBtn").addEventListener("click", () => sendServerPower("on"));
-    $("stopMcBtn").addEventListener("click", () => sendServerPower("off"));
-    $("syncBtn").addEventListener("click", async () => {
-      const icon = $("syncBtn");
-      icon.classList.add("spin");
-      await syncAws();
-      icon.classList.remove("spin");
-    });
+    // ================== Radar ==================
+    const radar = $("radar"), rctx = radar.getContext("2d"); let RS = 0;
+    const blips = Array.from({ length: 7 }, () => ({ a: Math.random() * 6.283, r: .25 + Math.random() * .7, seen: 0 }));
+    function resizeRadar() { const r = radar.getBoundingClientRect(); RS = r.width; radar.width = RS * DPR; radar.height = RS * DPR; rctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+    function drawRadar(t) {
+      if (!RS) return;
+      const c = RS / 2, R = c - 6, st = document.body.dataset.state;
+      const col = st === "on" ? "182,227,154" : st === "starting" || st === "stopping" ? "240,191,85" : st === "unknown" ? "224,89,74" : "141,156,137";
+      rctx.clearRect(0, 0, RS, RS);
+      rctx.strokeStyle = `rgba(${col},.18)`; rctx.lineWidth = 1;
+      for (let i = 1; i <= 4; i++) { rctx.beginPath(); rctx.arc(c, c, R * i / 4, 0, 6.283); rctx.stroke(); }
+      rctx.beginPath(); rctx.moveTo(c - R, c); rctx.lineTo(c + R, c); rctx.moveTo(c, c - R); rctx.lineTo(c, c + R); rctx.stroke();
+      const speed = st === "starting" || st === "stopping" ? .004 : .0012;
+      const a = (t * speed) % 6.283;
+      if (rctx.createConicGradient) {
+        const g = rctx.createConicGradient(a - 1.2, c, c);
+        g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(.19, `rgba(${col},.35)`); g.addColorStop(.191, `rgba(${col},0)`);
+        rctx.fillStyle = g; rctx.beginPath(); rctx.moveTo(c, c); rctx.arc(c, c, R, 0, 6.283); rctx.fill();
+      }
+      rctx.strokeStyle = `rgba(${col},.9)`; rctx.lineWidth = 1.5; rctx.beginPath(); rctx.moveTo(c, c); rctx.lineTo(c + Math.cos(a) * R, c + Math.sin(a) * R); rctx.stroke();
+      // Ecos (infectados / supervivientes) que se iluminan al pasar el barrido
+      for (const b of blips) {
+        const diff = ((a - b.a) % 6.283 + 6.283) % 6.283;
+        if (diff < .05) b.seen = 1; b.seen *= .985; b.a += .0004;
+        if (b.seen < .02) continue;
+        rctx.fillStyle = `rgba(${b.r > .7 ? "224,89,74" : col},${b.seen})`;
+        rctx.beginPath(); rctx.arc(c + Math.cos(b.a) * R * b.r, c + Math.sin(b.a) * R * b.r, 2.5 + b.seen * 2, 0, 6.283); rctx.fill();
+      }
+      // El refugio en el centro
+      const pulse = st === "on" ? (Math.sin(t * .004) * .5 + .5) : .2;
+      rctx.fillStyle = `rgba(${col},${.4 + pulse * .6})`; rctx.beginPath(); rctx.arc(c, c, 5 + pulse * 3, 0, 6.283); rctx.fill();
+      if (st === "on") { rctx.strokeStyle = `rgba(${col},${1 - (t % 1600) / 1600})`; rctx.beginPath(); rctx.arc(c, c, 6 + (t % 1600) / 1600 * R * .5, 0, 6.283); rctx.stroke(); }
+      rctx.fillStyle = `rgba(${col},.7)`; rctx.font = "500 10px 'DM Mono', monospace"; rctx.textAlign = "center";
+      rctx.fillText(st === "on" ? "REFUGIO EN LÍNEA" : st === "off" ? "SIN SEÑAL DEL REFUGIO" : st === "unknown" ? "ENLACE PERDIDO" : "SINTONIZANDO…", c, RS - 12);
+    }
 
-    // Copiar direcciones y paquete de mods
-    $("copyDomainBtn").addEventListener("click", () => copyText(FIXED_DOMAIN, "Dirección fija"));
-    $("copyIpBtn").addEventListener("click", () => {
-      if (state.mcIp) copyText(state.mcIp, "IPv4 de la VM");
-    });
-    $("copyModLinkBtn").addEventListener("click", () => copyText(MODPACK_URL, "Enlace de mods"));
-
-    // Aparición progresiva de secciones al desplazarse
-    const revealObserver = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: .08, rootMargin: "0px 0px -35px 0px" });
-    document.querySelectorAll(".reveal").forEach(element => revealObserver.observe(element));
-
-    // Efecto tilt suave con el cursor
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      document.querySelectorAll(".tilt-card").forEach(card => {
-        card.addEventListener("pointermove", event => {
-          const rect = card.getBoundingClientRect();
-          const x = (event.clientX - rect.left) / rect.width;
-          const y = (event.clientY - rect.top) / rect.height;
-          card.style.setProperty("--mx", `${x * 100}%`);
-          card.style.setProperty("--my", `${y * 100}%`);
-          card.style.transform = `perspective(1100px) rotateX(${(0.5 - y) * 1.9}deg) rotateY(${(x - 0.5) * 2.2}deg) translateY(-2px)`;
+    // ================== Interacciones: linterna, tilt, botones magnéticos ==================
+    addEventListener("pointermove", e => {
+      pointer.tx = e.clientX; pointer.ty = e.clientY; pointer.active = true;
+      document.documentElement.style.setProperty("--mx", e.clientX + "px");
+      document.documentElement.style.setProperty("--my", e.clientY + "px");
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => { pointer.active = false; });
+    if (FINE_POINTER && !REDUCED) {
+      document.querySelectorAll(".tilt").forEach(card => {
+        card.addEventListener("pointermove", e => {
+          const r = card.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+          card.style.transform = `perspective(900px) rotateX(${((.5 - py) * 6).toFixed(2)}deg) rotateY(${((px - .5) * 8).toFixed(2)}deg) translateZ(0)`;
+          card.style.setProperty("--gx", (px * 100).toFixed(1) + "%"); card.style.setProperty("--gy", (py * 100).toFixed(1) + "%");
         });
         card.addEventListener("pointerleave", () => { card.style.transform = ""; });
       });
-      const pointerLight = $("pointerLight");
-      let pointerFrame = 0;
-      window.addEventListener("pointermove", event => {
-        if (pointerFrame) return;
-        pointerFrame = requestAnimationFrame(() => {
-          pointerLight.style.left = `${event.clientX}px`;
-          pointerLight.style.top = `${event.clientY}px`;
-          pointerFrame = 0;
-        });
-      }, { passive: true });
+      document.querySelectorAll(".magnetic").forEach(b => {
+        b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
+          b.style.transform = `translate(${((x / r.width - .5) * 10).toFixed(1)}px, ${((y / r.height - .5) * 8).toFixed(1)}px)`; });
+        b.addEventListener("pointerleave", () => { b.style.transform = ""; });
+      });
+    }
+    document.querySelectorAll(".btn").forEach(b => {
+      b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(); b.style.setProperty("--bx", (e.clientX - r.left) + "px"); b.style.setProperty("--by", (e.clientY - r.top) + "px"); });
+      b.addEventListener("click", e => {
+        const r = b.getBoundingClientRect(), size = Math.max(r.width, r.height), s = document.createElement("span");
+        s.className = "ripple"; s.style.width = s.style.height = size + "px"; s.style.left = (e.clientX - r.left - size / 2) + "px"; s.style.top = (e.clientY - r.top - size / 2) + "px";
+        b.appendChild(s); setTimeout(() => s.remove(), 700);
+      });
+    });
+
+    // Revelado con IntersectionObserver + navegación activa
+    const io = new IntersectionObserver(entries => entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      en.target.classList.add("in");
+      if (en.target.hasAttribute("data-scramble-on-view")) scramble(en.target, 1800);
+      io.unobserve(en.target);
+    }), { threshold: .14 });
+    document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+    const navLinks = [...document.querySelectorAll(".nav a")];
+    const navIo = new IntersectionObserver(entries => entries.forEach(en => {
+      if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
+    }), { rootMargin: "-45% 0px -50% 0px" });
+    ["servidor", "instalacion", "estado"].forEach(id => navIo.observe($(id)));
+    new IntersectionObserver(([en]) => { sceneVisible = en.isIntersecting; }).observe(scene);
+
+    // Barra de progreso de scroll
+    addEventListener("scroll", () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      $("scrollProgress").style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+    }, { passive: true });
+
+    // Coordenadas que "derivan" en la escena
+    setInterval(() => {
+      if (document.hidden) return;
+      const lat = (40.4406 + (Math.random() - .5) * .002).toFixed(4), lon = (79.9959 + (Math.random() - .5) * .002).toFixed(4);
+      $("coords").textContent = `${lat}° N · ${lon}° W`;
+    }, 2400);
+
+    // ================== Bucle principal de animación ==================
+    let running = true;
+    function frame(t) {
+      if (running) { drawFx(t); drawScene(t); drawRadar(t); }
+      requestAnimationFrame(frame);
+    }
+    document.addEventListener("visibilitychange", () => {
+      running = !document.hidden;
+      if (!document.hidden) syncAws({ quiet: true });
+    });
+    let resizeTimer;
+    addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resizeFx(); resizeScene(); resizeRadar(); }, 120); });
+
+    // ================== Arranque ==================
+    async function bootSequence() {
+      const lines = [
+        "INICIALIZANDO RED DE LAS LUCIÉRNAGAS…",
+        "ENLACE CIFRADO CON <b>AWS us-east-2</b> ……… OK",
+        "ESCANEANDO ESPORAS CORDYCEPS ……… <b>NIVEL ALTO</b>",
+        "LOCALIZANDO REFUGIO <b>mythos.purga.tech</b> ……… OK",
+        "BUSCA LA LUZ."
+      ];
+      const box = $("bootLines");
+      let seen = false; try { seen = !!sessionStorage.getItem("kairosBoot"); } catch {}
+      if (REDUCED || seen) { $("boot").classList.add("done"); return; }
+      lines.forEach((l, i) => { const d = document.createElement("div"); d.className = "boot-line"; d.innerHTML = l; d.style.animationDelay = (i * .28) + "s"; box.appendChild(d); });
+      const bar = document.createElement("div"); bar.className = "boot-bar"; bar.innerHTML = "<i></i>"; box.appendChild(bar);
+      $("boot").addEventListener("click", () => $("boot").classList.add("done"));
+      await sleep(1900);
+      $("boot").classList.add("done");
+      try { sessionStorage.setItem("kairosBoot", "1"); } catch {}
     }
 
-    // Progreso de lectura, ondas al pulsar y paralaje de escena
-    (() => {
-      const bar = $("scrollProgress");
-      let queued = false;
-      const update = () => {
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-        bar.style.width = `${progress * 100}%`;
-        queued = false;
-      };
-      window.addEventListener("scroll", () => {
-        if (!queued) { queued = true; requestAnimationFrame(update); }
-      }, { passive: true });
-      update();
-
-      document.querySelectorAll(".reveal").forEach((element, index) => {
-        element.style.setProperty("--reveal-delay", `${Math.min(index % 5, 4) * 65}ms`);
-      });
-
-      document.addEventListener("pointerdown", event => {
-        const button = event.target.closest(".btn, .copy-btn, .sync-button");
-        if (!button || button.disabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        const rect = button.getBoundingClientRect();
-        const ripple = document.createElement("span");
-        ripple.className = "ripple-wave";
-        ripple.style.left = `${event.clientX - rect.left}px`;
-        ripple.style.top = `${event.clientY - rect.top}px`;
-        button.appendChild(ripple);
-        ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
-      }, { passive: true });
-
-      if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-        const scene = document.querySelector(".hero-scene");
-        if (scene) {
-          let sceneFrame = 0;
-          scene.addEventListener("pointermove", event => {
-            if (sceneFrame) return;
-            sceneFrame = requestAnimationFrame(() => {
-              const rect = scene.getBoundingClientRect();
-              const nx = (event.clientX - rect.left) / rect.width - .5;
-              const ny = (event.clientY - rect.top) / rect.height - .5;
-              scene.style.setProperty("--parallax-x", `${nx * -9}px`);
-              scene.style.setProperty("--parallax-y", `${ny * -7}px`);
-              sceneFrame = 0;
-            });
-          }, { passive: true });
-          scene.addEventListener("pointerleave", () => {
-            scene.style.setProperty("--parallax-x", "0px");
-            scene.style.setProperty("--parallax-y", "0px");
-          });
-        }
-      }
-    })();
-
-    // Motor de ambiente: esporas de Cordyceps y luciérnagas flotando en el aire
-    (() => {
-      const canvas = $("voxelCanvas");
-      const ctx = canvas?.getContext("2d", { alpha: true });
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!ctx || reduceMotion) return;
-
-      let width = 0, height = 0, dpr = 1, raf = 0, lastTime = 0;
-      let pointerX = 0, pointerY = 0, spores = [], time = 0;
-      const mobile = () => window.innerWidth < 700;
-      const sporeCount = () => mobile() ? 36 : Math.min(115, Math.max(70, Math.floor(window.innerWidth / 12)));
-      const random = (min, max) => min + Math.random() * (max - min);
-
-      function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, mobile() ? 1.25 : 1.65);
-        width = window.innerWidth; height = window.innerHeight;
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-        canvas.style.width = `${width}px`; canvas.style.height = `${height}px`;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        spores = Array.from({ length: sporeCount() }, (_, index) => ({
-          x: random(0, width),
-          y: random(0, height),
-          z: random(.35, 1),
-          size: random(1.1, 3.0),
-          vx: random(-.14, .14),
-          vy: random(-.24, -.04),
-          wobbleSpeed: random(.0008, .0022),
-          wobbleAmp: random(.15, .45),
-          phase: random(0, Math.PI * 2),
-          alpha: random(.16, .48),
-          firefly: index % 5 === 0
-        }));
-      }
-
-      function drawSpore(p, dt) {
-        const sway = Math.sin(time * p.wobbleSpeed + p.phase) * p.wobbleAmp;
-        p.x += (p.vx + sway * .08 + pointerX * .014 * p.z) * dt;
-        p.y += (p.vy + pointerY * .007 * p.z) * dt;
-
-        if (p.y < -14) { p.y = height + 12; p.x = random(0, width); }
-        if (p.x < -14) p.x = width + 10;
-        if (p.x > width + 14) p.x = -10;
-
-        const pulse = .62 + Math.sin(time * .0016 + p.phase) * .38;
-        const radius = p.size * (.68 + p.z * .52);
-        ctx.globalAlpha = p.alpha * pulse;
-
-        if (p.firefly) {
-          ctx.save();
-          ctx.shadowColor = "rgba(227, 179, 76, .75)";
-          ctx.shadowBlur = 11 * p.z;
-          ctx.fillStyle = "#f2cd6d";
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, radius * .62, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        } else {
-          ctx.fillStyle = "#b8d4a3";
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, radius * .48, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      function frame(now) {
-        if (document.hidden) { raf = 0; return; }
-        const dt = Math.min(34, now - (lastTime || now));
-        lastTime = now; time = now;
-        ctx.clearRect(0, 0, width, height);
-        for (const p of spores) drawSpore(p, dt);
-        ctx.globalAlpha = 1;
-        raf = requestAnimationFrame(frame);
-      }
-      function start() { if (!raf && !document.hidden) { lastTime = 0; raf = requestAnimationFrame(frame); } }
-      function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
-
-      resize(); start();
-      window.addEventListener("resize", resize, { passive: true });
-      window.addEventListener("pointermove", event => {
-        pointerX = (event.clientX / Math.max(1, width) - .5) * 2;
-        pointerY = (event.clientY / Math.max(1, height) - .5) * 2;
-      }, { passive: true });
-      document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
-    })();
-
-    // Inicio y sincronización periódica
-    logEvent("Terminal THE LAST OF US // LA PURGA iniciada.", "ok");
-    logEvent("Consultando frecuencia del refugio en AWS us-east-2…", "warn");
-    renderUI();
+    setTimeout(() => $("boot").classList.add("done"), 4000);
+    buildCity(); resizeFx(); resizeScene(); resizeRadar(); renderUI();
+    requestAnimationFrame(frame);
+    bootSequence().then(() => document.querySelectorAll("[data-scramble]").forEach((el, i) => setTimeout(() => scramble(el, 1300 + i * 300), i * 250)));
+    logEvent(DEMO ? "Modo demostración: no se envía nada a AWS." : "Consultando frecuencia del refugio en AWS us-east-2…", "warn");
     syncAws();
-    setInterval(() => syncAws({ quiet: true }), 8000);
+    setInterval(() => { if (!document.hidden && !state.pollInFlight) syncAws({ quiet: true }); }, 30000);
+  })();
   </script>
 </body>
 </html>
